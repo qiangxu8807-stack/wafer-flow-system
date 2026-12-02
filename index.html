@@ -577,11 +577,24 @@
     }
 
     async function submitPIE() {
-      const newRecord = {
-        id: Date.now().toString() + Math.random().toString(36).substring(2, 6),
+      const rawWaferInput = document.getElementById('pie-wafer').value.trim();
+      
+      if (!rawWaferInput) {
+        return showMsg('请填写 WAFER', 'error');
+      }
+
+      // 2. 核心逻辑：用逗号、中文逗号或空格分隔字符串
+      // 例如输入 "#12, #13 #14" 会被拆分成 ["#12", "#13", "#14"]
+      let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+
+      // 如果用户输入的是 "#1-#6" 这种带横杠的区间，就不拆分了，当作一条整组记录
+      if (waferList.length === 1 && rawWaferInput.includes('-')) {
+          waferList = [rawWaferInput];
+      }
+
+      const baseRecord = {
         mask: document.getElementById('pie-mask').value.trim(),
         lot: document.getElementById('pie-lot').value.trim(),
-        wafer: document.getElementById('pie-wafer').value.trim(),
         remarks: document.getElementById('pie-remarks').value.trim(),
         testReq: document.getElementById('pie-testReq').value.trim(),
         shipDate: document.getElementById('pie-shipDate').value,
@@ -590,7 +603,7 @@
         testerReport: '', testerName: '', testStartDate: '', testEndDate: '', status: '待测试', location: '', isCut: '', testNotes: ''
       };
 
-      if (!newRecord.mask || !newRecord.lot || !newRecord.wafer || !newRecord.shipDate || !newRecord.pieName || !newRecord.remarks || !newRecord.testReq) {
+      if (!baseRecord.mask || !baseRecord.lot || !baseRecord.shipDate || !baseRecord.pieName || !baseRecord.remarks || !baseRecord.testReq) {
         return showMsg('请填写所有带 * 的必填项', 'error');
       }
 
@@ -599,7 +612,16 @@
         if (!getRes.ok) throw new Error(`获取失败: ${getRes.status}`);
         const getJson = await getRes.json();
         let list = Array.isArray(getJson.record) ? getJson.record : [];
-        list.push(newRecord);
+
+        // 3. 循环拆分，为每一片 wafer 生成一条独立记录
+        waferList.forEach((waferPiece, index) => {
+          list.push({
+            ...baseRecord,
+            // ID 加上随机数和索引，确保不会重复
+            id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5), 
+            wafer: waferPiece
+          });
+        });
 
         const putRes = await fetch(API_URL, {
           method: 'PUT',
@@ -608,14 +630,9 @@
         });
         if (!putRes.ok) throw new Error(`提交失败: ${putRes.status}`);
 
-        showMsg('提交成功', 'success');
+        showMsg(`提交成功，已自动拆分为 ${waferList.length} 条记录`, 'success');
         ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
         switchTab('tester');
-        
-        waferData = list;
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
-        
       } catch (e) {
         showMsg(e.message, 'error');
       }
