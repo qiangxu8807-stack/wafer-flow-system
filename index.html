@@ -446,24 +446,31 @@
     }
 
     async function submitPieEdit() {
-      const recordId = document.getElementById('edit-pie-record-id').value;
-      if (!recordId) return alert("数据异常：缺少唯一ID，无法修改");
+      const index = document.getElementById('edit-pie-id').value;
+      const originalRecord = waferData[index];
+      const recordId = originalRecord.id;
       
+      const rawWaferInput = document.getElementById('edit-pie-wafer').value.trim();
       const mask = document.getElementById('edit-pie-mask').value.trim();
       const lot = document.getElementById('edit-pie-lot').value.trim();
-      const wafer = document.getElementById('edit-pie-wafer').value.trim();
       const shipDate = document.getElementById('edit-pie-shipDate').value;
       const pieName = document.getElementById('edit-pie-name').value.trim();
       const remarks = document.getElementById('edit-pie-remarks').value.trim();
       const testReq = document.getElementById('edit-pie-testReq').value.trim();
       const pieReport = document.getElementById('edit-pie-report').value.trim();
 
-      if (!mask || !lot || !wafer || !shipDate || !pieName || !remarks || !testReq) {
+      if (!rawWaferInput || !mask || !lot || !shipDate || !pieName || !remarks || !testReq) {
         alert("请填写所有带 * 的必填项！");
         return;
       }
 
-      const updatedFields = { mask, lot, wafer, shipDate, pieName, remarks, testReq, pieReport };
+      // 拆分输入框里的 WAFER
+      let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+      if (waferList.length === 1 && rawWaferInput.includes('-')) {
+          waferList = [rawWaferInput]; // 支持 #1-#6 这种区间不拆分
+      }
+
+      const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
 
       try {
         const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
@@ -472,9 +479,26 @@
         let serverData = Array.isArray(getJson.record) ? getJson.record : [];
 
         const targetIdx = serverData.findIndex(r => r.id === recordId);
-        if (targetIdx === -1) throw new Error('记录在云端已不存在，请刷新页面');
+        if (targetIdx === -1) throw new Error('记录在服务器上已不存在，可能已被删除');
 
-        Object.assign(serverData[targetIdx], updatedFields);
+        if (waferList.length > 1) {
+            // 🟢 如果输入了逗号（多片 wafer）：删掉原来那行，生成多行新的
+            serverData.splice(targetIdx, 1); 
+
+            waferList.forEach((waferPiece, i) => {
+                const newRecord = {
+                    ...originalRecord, // 继承原有的测试进度信息
+                    ...updatedFields,  // 覆盖PIE修改的字段
+                    id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5), // 生成唯一新ID
+                    wafer: waferPiece
+                };
+                serverData.push(newRecord);
+            });
+        } else {
+            // 🟢 如果只是一片 wafer：正常更新原来那一行
+            Object.assign(serverData[targetIdx], updatedFields);
+            serverData[targetIdx].wafer = waferList[0];
+        }
 
         const putRes = await fetch(API_URL, {
           method: 'PUT',
@@ -484,12 +508,8 @@
         if (!putRes.ok) throw new Error(`修改失败: ${putRes.status}`);
         
         closeModal('pieEditModal');
-        showMsg('登记信息修改成功', 'success');
-        
-        waferData = serverData;
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
-
+        showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
+        loadData();
       } catch (e) {
         alert(e.message);
       }
