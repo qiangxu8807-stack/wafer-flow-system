@@ -448,7 +448,6 @@
     async function submitPieEdit() {
       const index = document.getElementById('edit-pie-id').value;
       const originalRecord = waferData[index];
-      const recordId = originalRecord.id;
       
       const rawWaferInput = document.getElementById('edit-pie-wafer').value.trim();
       const mask = document.getElementById('edit-pie-mask').value.trim();
@@ -464,52 +463,48 @@
         return;
       }
 
-      // 拆分输入框里的 WAFER
+      // 拆分输入框里的 WAFER（支持英文逗号、中文逗号、空格）
       let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+      // 如果是 "#1-#6" 这种区间，不拆分
       if (waferList.length === 1 && rawWaferInput.includes('-')) {
-          waferList = [rawWaferInput]; // 支持 #1-#6 这种区间不拆分
+          waferList = [rawWaferInput]; 
       }
 
       const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
 
+      // 核心逻辑：直接在本地内存中替换，不发多余的请求
+      if (waferList.length > 1) {
+          // 如果输入了逗号（多片 wafer）：删掉原来那行，生成多行新的推入内存
+          waferData.splice(index, 1); 
+          waferList.forEach((waferPiece, i) => {
+              waferData.push({
+                  ...originalRecord, // 继承原有的测试进度信息
+                  ...updatedFields,  // 覆盖PIE修改的字段
+                  id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5), // 生成唯一新ID
+                  wafer: waferPiece
+              });
+          });
+      } else {
+          // 如果只是一片 wafer：正常更新原来那一行
+          Object.assign(waferData[index], updatedFields);
+          waferData[index].wafer = waferList[0];
+      }
+
       try {
-        const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
-        if (!getRes.ok) throw new Error(`获取最新数据失败`);
-        const getJson = await getRes.json();
-        let serverData = Array.isArray(getJson.record) ? getJson.record : [];
-
-        const targetIdx = serverData.findIndex(r => r.id === recordId);
-        if (targetIdx === -1) throw new Error('记录在服务器上已不存在，可能已被删除');
-
-        if (waferList.length > 1) {
-            // 🟢 如果输入了逗号（多片 wafer）：删掉原来那行，生成多行新的
-            serverData.splice(targetIdx, 1); 
-
-            waferList.forEach((waferPiece, i) => {
-                const newRecord = {
-                    ...originalRecord, // 继承原有的测试进度信息
-                    ...updatedFields,  // 覆盖PIE修改的字段
-                    id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5), // 生成唯一新ID
-                    wafer: waferPiece
-                };
-                serverData.push(newRecord);
-            });
-        } else {
-            // 🟢 如果只是一片 wafer：正常更新原来那一行
-            Object.assign(serverData[targetIdx], updatedFields);
-            serverData[targetIdx].wafer = waferList[0];
-        }
-
+        // 极速保存：直接把修改后的内存数组发过去
         const putRes = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(serverData)
+          body: JSON.stringify(waferData)
         });
         if (!putRes.ok) throw new Error(`修改失败: ${putRes.status}`);
         
         closeModal('pieEditModal');
         showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
-        loadData();
+        
+        // 重新排序并渲染
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        renderTable();
       } catch (e) {
         alert(e.message);
       }
