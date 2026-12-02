@@ -262,22 +262,12 @@
         const json = await res.json();
         let serverData = Array.isArray(json.record) ? json.record : [];
         
-        // 🌟 终极修复：发现没有 ID 的老数据，自动补齐并静默写回云端
-        let needSync = false;
+        // 兼容老数据：如果没有 id，前端先补一个（但不去覆盖云端，等修改时后端会自动合并）
         serverData.forEach(item => {
           if (!item.id) {
             item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
-            needSync = true;
           }
         });
-
-        if (needSync) {
-          await fetch(API_URL, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(serverData)
-          });
-        }
 
         waferData = serverData;
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
@@ -298,7 +288,6 @@
       renderTable();
     }
 
-    // 🌟 核心升级：使用 encodeURIComponent 处理复制，防止任何反斜线、引号导致崩溃
     function copyTextToClipboard(encodedText, event) {
       event.stopPropagation(); 
       const text = decodeURIComponent(encodedText);
@@ -358,7 +347,6 @@
             if (cleanText.startsWith('\\') && !cleanText.startsWith('\\\\')) {
                 cleanText = '\\' + cleanText; 
             }
-            // 使用 encodeURIComponent 安全转义，避免特殊字符破坏 onclick
             const safeEncodedText = encodeURIComponent(cleanText);
             return `<div class="path-btn" title="点击复制路径：${cleanText}" onclick="copyTextToClipboard('${safeEncodedText}', event)">💻 ${cleanText}</div>`;
           }
@@ -400,6 +388,7 @@
       }).join('');
     }
 
+    // 🌟 极速更新：只发指令给后端，后端去拉取合并
     async function submitUpdate() {
       const recordId = document.getElementById('upd-record-id').value;
       if (!recordId) return alert("数据异常：缺少唯一ID，无法更新");
@@ -416,38 +405,31 @@
       };
 
       try {
-        const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
-        if (!getRes.ok) throw new Error(`获取最新数据失败`);
-        const getJson = await getRes.json();
-        let serverData = Array.isArray(getJson.record) ? getJson.record : [];
-
-        const targetIdx = serverData.findIndex(r => r.id === recordId);
-        if (targetIdx === -1) throw new Error('记录在云端已不存在，可能被其他人删除了，请刷新页面');
-
-        Object.assign(serverData[targetIdx], updatedFields);
-
         const putRes = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(serverData)
+          body: JSON.stringify({
+            action: 'update',
+            recordId: recordId,
+            updatedData: updatedFields
+          })
         });
         if (!putRes.ok) throw new Error(`保存失败: ${putRes.status}`);
         
         closeModal('updateModal');
         showMsg('测试进度更新成功', 'success');
-        
-        waferData = serverData;
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
+        loadData(); // 强制重新拉取最新数据，保证界面同步
 
       } catch (e) {
         alert(e.message);
       }
     }
 
+    // 🌟 极速PIE修改，支持拆分合并
     async function submitPieEdit() {
       const index = document.getElementById('edit-pie-id').value;
       const originalRecord = waferData[index];
+      const recordId = originalRecord.id;
       
       const rawWaferInput = document.getElementById('edit-pie-wafer').value.trim();
       const mask = document.getElementById('edit-pie-mask').value.trim();
@@ -463,53 +445,50 @@
         return;
       }
 
-      // 拆分输入框里的 WAFER（支持英文逗号、中文逗号、空格）
       let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
-      // 如果是 "#1-#6" 这种区间，不拆分
       if (waferList.length === 1 && rawWaferInput.includes('-')) {
           waferList = [rawWaferInput]; 
       }
 
-      const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
-
-      // 核心逻辑：直接在本地内存中替换，不发多余的请求
+      let recordsToAdd = [];
       if (waferList.length > 1) {
-          // 如果输入了逗号（多片 wafer）：删掉原来那行，生成多行新的推入内存
-          waferData.splice(index, 1); 
           waferList.forEach((waferPiece, i) => {
-              waferData.push({
-                  ...originalRecord, // 继承原有的测试进度信息
-                  ...updatedFields,  // 覆盖PIE修改的字段
-                  id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5), // 生成唯一新ID
+              recordsToAdd.push({
+                  ...originalRecord,
+                  mask, lot, shipDate, pieName, remarks, testReq, pieReport,
+                  id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
                   wafer: waferPiece
               });
           });
       } else {
-          // 如果只是一片 wafer：正常更新原来那一行
-          Object.assign(waferData[index], updatedFields);
-          waferData[index].wafer = waferList[0];
+          recordsToAdd.push({
+              ...originalRecord,
+              mask, lot, shipDate, pieName, remarks, testReq, pieReport,
+              wafer: waferList[0] || rawWaferInput
+          });
       }
 
       try {
-        // 极速保存：直接把修改后的内存数组发过去
         const putRes = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(waferData)
+          body: JSON.stringify({
+            action: 'edit_wafer',
+            recordId: recordId,
+            recordsToAdd: recordsToAdd
+          })
         });
         if (!putRes.ok) throw new Error(`修改失败: ${putRes.status}`);
         
         closeModal('pieEditModal');
         showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
-        
-        // 重新排序并渲染
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
+        loadData();
       } catch (e) {
         alert(e.message);
       }
     }
 
+    // 🌟 极速删除
     async function deleteRecord(index) {
       const item = waferData[index];
       const recordId = item.id;
@@ -526,29 +505,21 @@
       }
 
       try {
-        const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
-        if (!getRes.ok) throw new Error(`获取最新数据失败`);
-        const getJson = await getRes.json();
-        let serverData = Array.isArray(getJson.record) ? getJson.record : [];
-
-        const newData = serverData.filter(r => r.id !== recordId);
-
         const putRes = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newData)
+          body: JSON.stringify({
+            action: 'delete',
+            recordId: recordId
+          })
         });
         if (!putRes.ok) throw new Error(`删除失败: ${putRes.status}`);
         
         showMsg('记录已成功删除', 'success');
-        
-        waferData = newData;
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
+        loadData(); 
 
       } catch (e) {
         alert(e.message);
-        loadData(); 
       }
     }
 
@@ -591,6 +562,7 @@
       document.getElementById('pieEditModal').style.display = 'flex';
     }
 
+    // 🌟 极速新增，支持拆分
     async function submitPIE() {
       const rawWaferInput = document.getElementById('pie-wafer').value.trim();
       
@@ -598,11 +570,7 @@
         return showMsg('请填写 WAFER', 'error');
       }
 
-      // 2. 核心逻辑：用逗号、中文逗号或空格分隔字符串
-      // 例如输入 "#12, #13 #14" 会被拆分成 ["#12", "#13", "#14"]
       let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
-
-      // 如果用户输入的是 "#1-#6" 这种带横杠的区间，就不拆分了，当作一条整组记录
       if (waferList.length === 1 && rawWaferInput.includes('-')) {
           waferList = [rawWaferInput];
       }
@@ -622,30 +590,24 @@
         return showMsg('请填写所有带 * 的必填项', 'error');
       }
 
+      let recordsToAdd = waferList.map((waferPiece, index) => ({
+        ...baseRecord,
+        id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5), 
+        wafer: waferPiece
+      }));
+
       try {
-        const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
-        if (!getRes.ok) throw new Error(`获取失败: ${getRes.status}`);
-        const getJson = await getRes.json();
-        let list = Array.isArray(getJson.record) ? getJson.record : [];
-
-        // 3. 循环拆分，为每一片 wafer 生成一条独立记录
-        waferList.forEach((waferPiece, index) => {
-          list.push({
-            ...baseRecord,
-            // ID 加上随机数和索引，确保不会重复
-            id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5), 
-            wafer: waferPiece
-          });
-        });
-
         const putRes = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(list)
+          body: JSON.stringify({
+            action: 'add',
+            recordsToAdd: recordsToAdd
+          })
         });
         if (!putRes.ok) throw new Error(`提交失败: ${putRes.status}`);
 
-        showMsg(`提交成功，已自动拆分为 ${waferList.length} 条记录`, 'success');
+        showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
         ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
         switchTab('tester');
       } catch (e) {
@@ -657,6 +619,7 @@
       document.getElementById(modalId).style.display = 'none';
     }
 
+    // 🌟 极速导入
     async function handleBatchImport(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -669,22 +632,18 @@
           const items = JSON.parse(e.target.result);
           statusEl.textContent = `读取成功，共 ${items.length} 条。正在上传...`;
           
-          const getRes = await fetch(`${API_URL}?_t=${Date.now()}`);
-          if (!getRes.ok) throw new Error(`获取失败: ${getRes.status}`);
-          const getJson = await getRes.json();
-          let list = Array.isArray(getJson.record) ? getJson.record : [];
-          
           const newItems = items.map(it => ({
             ...it,
             id: it.id || (Date.now().toString() + Math.random().toString(36).substring(2, 6))
           }));
-
-          list = list.concat(newItems);
           
           const putRes = await fetch(API_URL, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(list)
+            body: JSON.stringify({
+              action: 'add',
+              recordsToAdd: newItems
+            })
           });
           if (!putRes.ok) throw new Error(`上传失败，可能文件超限(${putRes.status})`);
 
