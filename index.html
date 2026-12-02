@@ -262,7 +262,6 @@
         const json = await res.json();
         let serverData = Array.isArray(json.record) ? json.record : [];
         
-        // 兼容老数据：如果没有 id，前端先补一个（但不去覆盖云端，等修改时后端会自动合并）
         serverData.forEach(item => {
           if (!item.id) {
             item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
@@ -388,9 +387,10 @@
       }).join('');
     }
 
-    // 🌟 极速更新：只发指令给后端，后端去拉取合并
+    // 🌟 极速更新（乐观UI）：先更新本地并刷新表格，再后台静默发送
     async function submitUpdate() {
       const recordId = document.getElementById('upd-record-id').value;
+      const index = document.getElementById('upd-id').value;
       if (!recordId) return alert("数据异常：缺少唯一ID，无法更新");
       
       const updatedFields = {
@@ -404,28 +404,30 @@
         testerReport: document.getElementById('upd-testerReport').value.trim()
       };
 
-      try {
-        const putRes = await fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'update',
-            recordId: recordId,
-            updatedData: updatedFields
-          })
-        });
-        if (!putRes.ok) throw new Error(`保存失败: ${putRes.status}`);
-        
-        closeModal('updateModal');
-        showMsg('测试进度更新成功', 'success');
-        loadData(); // 强制重新拉取最新数据，保证界面同步
+      // 1. 本地立刻更新
+      Object.assign(waferData[index], updatedFields);
+      waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+      renderTable();
+      
+      closeModal('updateModal');
+      showMsg('测试进度更新成功', 'success');
 
-      } catch (e) {
-        alert(e.message);
-      }
+      // 2. 后台静默发送
+      fetch(API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update',
+          recordId: recordId,
+          updatedData: updatedFields
+        })
+      }).catch(e => {
+        console.error(e);
+        alert('后台同步失败，请刷新页面确认数据！');
+      });
     }
 
-    // 🌟 极速PIE修改，支持拆分合并
+    // 🌟 极速PIE修改（乐观UI）
     async function submitPieEdit() {
       const index = document.getElementById('edit-pie-id').value;
       const originalRecord = waferData[index];
@@ -450,12 +452,37 @@
           waferList = [rawWaferInput]; 
       }
 
+      const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
+
+      // 1. 本地立刻更新
+      if (waferList.length > 1) {
+          waferData.splice(index, 1); 
+          waferList.forEach((waferPiece, i) => {
+              waferData.push({
+                  ...originalRecord,
+                  ...updatedFields,
+                  id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
+                  wafer: waferPiece
+              });
+          });
+      } else {
+          Object.assign(waferData[index], updatedFields);
+          waferData[index].wafer = waferList[0] || rawWaferInput;
+      }
+      
+      waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+      renderTable();
+      
+      closeModal('pieEditModal');
+      showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
+
+      // 2. 构造发给后台的数据
       let recordsToAdd = [];
       if (waferList.length > 1) {
           waferList.forEach((waferPiece, i) => {
               recordsToAdd.push({
                   ...originalRecord,
-                  mask, lot, shipDate, pieName, remarks, testReq, pieReport,
+                  ...updatedFields,
                   id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
                   wafer: waferPiece
               });
@@ -463,32 +490,27 @@
       } else {
           recordsToAdd.push({
               ...originalRecord,
-              mask, lot, shipDate, pieName, remarks, testReq, pieReport,
+              ...updatedFields,
               wafer: waferList[0] || rawWaferInput
           });
       }
 
-      try {
-        const putRes = await fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'edit_wafer',
-            recordId: recordId,
-            recordsToAdd: recordsToAdd
-          })
-        });
-        if (!putRes.ok) throw new Error(`修改失败: ${putRes.status}`);
-        
-        closeModal('pieEditModal');
-        showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
-        loadData();
-      } catch (e) {
-        alert(e.message);
-      }
+      // 3. 后台静默发送
+      fetch(API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'edit_wafer',
+          recordId: recordId,
+          recordsToAdd: recordsToAdd
+        })
+      }).catch(e => {
+        console.error(e);
+        alert('后台同步失败，请刷新页面确认数据！');
+      });
     }
 
-    // 🌟 极速删除
+    // 🌟 极速删除（乐观UI）
     async function deleteRecord(index) {
       const item = waferData[index];
       const recordId = item.id;
@@ -504,27 +526,28 @@
         return;
       }
 
-      try {
-        const putRes = await fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'delete',
-            recordId: recordId
-          })
-        });
-        if (!putRes.ok) throw new Error(`删除失败: ${putRes.status}`);
-        
-        showMsg('记录已成功删除', 'success');
-        loadData(); 
+      // 1. 本地立刻移除
+      waferData.splice(index, 1);
+      renderTable();
+      showMsg('记录已成功删除', 'success');
 
-      } catch (e) {
-        alert(e.message);
-      }
+      // 2. 后台静默发送
+      fetch(API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          recordId: recordId
+        })
+      }).catch(e => {
+        console.error(e);
+        alert('后台同步失败，请刷新页面确认数据！');
+      });
     }
 
     function openUpdateModal(index) {
       const item = waferData[index];
+      document.getElementById('upd-id').value = index;
       document.getElementById('upd-record-id').value = item.id;
       document.getElementById('upd-testerName').value = item.testerName || '';
       document.getElementById('upd-status').value = item.status || '待测试';
@@ -550,6 +573,7 @@
 
     function openPieEditModal(index) {
       const item = waferData[index];
+      document.getElementById('edit-pie-id').value = index;
       document.getElementById('edit-pie-record-id').value = item.id;
       document.getElementById('edit-pie-mask').value = item.mask || '';
       document.getElementById('edit-pie-lot').value = item.lot || '';
@@ -562,7 +586,7 @@
       document.getElementById('pieEditModal').style.display = 'flex';
     }
 
-    // 🌟 极速新增，支持拆分
+    // 🌟 极速新增（乐观UI）
     async function submitPIE() {
       const rawWaferInput = document.getElementById('pie-wafer').value.trim();
       
@@ -596,30 +620,34 @@
         wafer: waferPiece
       }));
 
-      try {
-        const putRes = await fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'add',
-            recordsToAdd: recordsToAdd
-          })
-        });
-        if (!putRes.ok) throw new Error(`提交失败: ${putRes.status}`);
+      // 1. 本地立刻添加
+      recordsToAdd.forEach(r => waferData.push(r));
+      waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+      renderTable();
+      
+      showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
+      ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
+      switchTab('tester');
 
-        showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
-        ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
-        switchTab('tester');
-      } catch (e) {
-        showMsg(e.message, 'error');
-      }
+      // 2. 后台静默发送
+      fetch(API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'add',
+          recordsToAdd: recordsToAdd
+        })
+      }).catch(e => {
+        console.error(e);
+        alert('后台同步失败，请刷新页面确认数据！');
+      });
     }
 
     function closeModal(modalId) {
       document.getElementById(modalId).style.display = 'none';
     }
 
-    // 🌟 极速导入
+    // 🌟 极速导入（乐观UI）
     async function handleBatchImport(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -630,26 +658,35 @@
       reader.onload = async (e) => {
         try {
           const items = JSON.parse(e.target.result);
-          statusEl.textContent = `读取成功，共 ${items.length} 条。正在上传...`;
           
           const newItems = items.map(it => ({
             ...it,
             id: it.id || (Date.now().toString() + Math.random().toString(36).substring(2, 6))
           }));
-          
-          const putRes = await fetch(API_URL, {
+
+          // 1. 本地立刻添加
+          newItems.forEach(it => waferData.push(it));
+          waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+          renderTable();
+          statusEl.textContent = `🎉 导入成功！已提交 ${items.length} 条记录。`;
+          statusEl.style.color = 'green';
+
+          // 2. 后台静默发送
+          fetch(API_URL, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               action: 'add',
               recordsToAdd: newItems
             })
+          }).then(res => {
+            if(!res.ok) throw new Error();
+            statusEl.textContent = `✅ 云端保存成功！`;
+          }).catch(err => {
+            statusEl.textContent = `❌ 云端保存失败，请刷新重试`;
+            statusEl.style.color = 'red';
           });
-          if (!putRes.ok) throw new Error(`上传失败，可能文件超限(${putRes.status})`);
 
-          statusEl.textContent = `🎉 导入成功！共写入 ${items.length} 条记录。`;
-          statusEl.style.color = 'green';
-          loadData();
         } catch (err) {
           statusEl.textContent = `❌ 导入失败: ${err.message}`;
           statusEl.style.color = 'red';
