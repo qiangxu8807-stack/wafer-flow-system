@@ -434,6 +434,9 @@
 
     // 🌟 极速PIE修改：彻底抛弃 index 错位风险，改用 recordId 查找
     async function submitPieEdit() {
+      const btn = document.getElementById('btn-save-pie-edit');
+      const oldText = btn.innerText;
+      
       try {
         const recordId = document.getElementById('edit-pie-record-id').value;
         if (!recordId) return alert("数据异常：缺少唯一ID");
@@ -463,28 +466,6 @@
 
         const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
 
-        // 本地立刻更新
-        if (waferList.length > 1) {
-            waferData.splice(index, 1); 
-            waferList.forEach((waferPiece, i) => {
-                waferData.push({
-                    ...originalRecord,
-                    ...updatedFields,
-                    id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
-                    wafer: waferPiece
-                });
-            });
-        } else {
-            Object.assign(waferData[index], updatedFields);
-            waferData[index].wafer = waferList[0] || rawWaferInput;
-        }
-        
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
-        
-        closeModal('pieEditModal');
-        showMsg(waferList.length > 1 ? '拆分修改成功！' : '登记信息修改成功', 'success');
-
         // 构造发给后台的数据
         let recordsToAdd = [];
         if (waferList.length > 1) {
@@ -504,21 +485,48 @@
             });
         }
 
-        // 后台静默发送
-        fetch(API_URL, {
+        // 1. 瞬间更新本地 UI（让你看到拆分效果，保持秒开体验）
+        if (waferList.length > 1) {
+            waferData.splice(index, 1); 
+            recordsToAdd.forEach(r => waferData.push(r));
+        } else {
+            Object.assign(waferData[index], updatedFields);
+            waferData[index].wafer = waferList[0] || rawWaferInput;
+        }
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        renderTable();
+        showMsg('拆分成功，正在后台保存...', 'success');
+
+        // 2. 按钮变成保存中，防止重复点击
+        btn.innerText = '保存中...';
+        btn.disabled = true;
+
+        // 3. 强制等待请求完成，并加上 keepalive: true，哪怕你立刻按 F5 刷新，请求也会发完
+        const res = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
+          keepalive: true, // 🌟 核心神器：允许请求在页面刷新时继续存活
           body: JSON.stringify({
             action: 'edit_wafer',
             recordId: recordId,
             recordsToAdd: recordsToAdd
           })
-        }).catch(e => {
-          console.error(e);
-          alert('后台同步失败，请刷新页面确认数据！');
         });
+
+        if (!res.ok) throw new Error(`服务器错误: ${res.status}`);
+
+        closeModal('pieEditModal');
+        showMsg('拆分修改成功，已彻底同步云端！', 'success');
+        
+        // 4. 保存成功后，静默拉取一次最新全量数据，确保绝对同步
+        loadData();
+
       } catch (err) {
-        alert("发生错误：" + err.message);
+        alert("❌ 保存失败！请检查网络。\n" + err.message);
+        loadData(); // 失败则恢复现场
+      } finally {
+        btn.innerText = oldText;
+        btn.disabled = false;
       }
     }
 
