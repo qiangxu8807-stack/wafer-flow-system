@@ -104,7 +104,7 @@
       <div class="form-grid">
         <div class="form-group"><label>MASK <span>*</span></label><input type="text" id="pie-mask"></div>
         <div class="form-group"><label>LOT <span>*</span></label><input type="text" id="pie-lot"></div>
-        <div class="form-group"><label>WAFER <span>*</span></label><input type="text" id="pie-wafer"></div>
+        <div class="form-group"><label>WAFER <span>*</span></label><input type="text" id="pie-wafer" placeholder="多片用逗号隔开，如 #1, #2"></div>
         <div class="form-group"><label>出片时间 <span>*</span></label><input type="date" id="pie-shipDate"></div>
         <div class="form-group"><label>PIE负责人 <span>*</span></label><input type="text" id="pie-name"></div>
       </div>
@@ -114,7 +114,7 @@
         <div class="form-group"><label>LOT 报告链接/路径（选填）</label><input type="text" id="pie-report" placeholder="支持网址或局域网路径 \\192.168.x.x"></div>
       </div>
       <div style="text-align: right; margin-top: 10px;">
-        <button onclick="submitPIE()">提交发货登记</button>
+        <button id="btn-submit-pie" onclick="submitPIE()">提交发货登记</button>
       </div>
     </div>
 
@@ -173,7 +173,7 @@
       <div class="form-group" style="margin-top: 16px;"><label>测试报告链接/路径（选填）</label><input type="text" id="upd-testerReport" placeholder="支持网址或局域网路径 \\192.168.x.x"></div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeModal('updateModal')">取消</button>
-        <button onclick="submitUpdate()">保存更新</button>
+        <button id="btn-save-update" onclick="submitUpdate()">保存更新</button>
       </div>
     </div>
   </div>
@@ -186,7 +186,7 @@
       <div class="form-grid">
         <div class="form-group"><label>MASK <span>*</span></label><input type="text" id="edit-pie-mask"></div>
         <div class="form-group"><label>LOT <span>*</span></label><input type="text" id="edit-pie-lot"></div>
-        <div class="form-group"><label>WAFER <span>*</span></label><input type="text" id="edit-pie-wafer"></div>
+        <div class="form-group"><label>WAFER <span>*</span></label><input type="text" id="edit-pie-wafer" placeholder="多片用逗号隔开，如 #1, #2"></div>
         <div class="form-group"><label>出片时间 <span>*</span></label><input type="date" id="edit-pie-shipDate"></div>
         <div class="form-group"><label>PIE负责人 <span>*</span></label><input type="text" id="edit-pie-name"></div>
       </div>
@@ -197,7 +197,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeModal('pieEditModal')">取消</button>
-        <button onclick="submitPieEdit()" style="background: #fa8c16;">保存修改</button>
+        <button id="btn-save-pie-edit" onclick="submitPieEdit()" style="background: #fa8c16;">保存修改</button>
       </div>
     </div>
   </div>
@@ -386,7 +386,7 @@
       }).join('');
     }
 
-    // 🌟 极速更新：彻底抛弃 index 错位风险，改用 recordId 查找
+    // 🌟 极速更新
     async function submitUpdate() {
       try {
         const recordId = document.getElementById('upd-record-id').value;
@@ -432,10 +432,10 @@
       }
     }
 
-    // 🌟 极速PIE修改：彻底抛弃 index 错位风险，改用 recordId 查找
+    // 🌟 极速PIE修改：带有按钮状态防抖和 keepalive 防刷新丢失
     async function submitPieEdit() {
       const btn = document.getElementById('btn-save-pie-edit');
-      const oldText = btn.innerText;
+      const oldText = btn ? btn.innerText : '保存修改';
       
       try {
         const recordId = document.getElementById('edit-pie-record-id').value;
@@ -498,14 +498,16 @@
         showMsg('拆分成功，正在后台保存...', 'success');
 
         // 2. 按钮变成保存中，防止重复点击
-        btn.innerText = '保存中...';
-        btn.disabled = true;
+        if (btn) {
+            btn.innerText = '保存中...';
+            btn.disabled = true;
+        }
 
         // 3. 强制等待请求完成，并加上 keepalive: true，哪怕你立刻按 F5 刷新，请求也会发完
         const res = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          keepalive: true, // 🌟 核心神器：允许请求在页面刷新时继续存活
+          keepalive: true, 
           body: JSON.stringify({
             action: 'edit_wafer',
             recordId: recordId,
@@ -525,12 +527,14 @@
         alert("❌ 保存失败！请检查网络。\n" + err.message);
         loadData(); // 失败则恢复现场
       } finally {
-        btn.innerText = oldText;
-        btn.disabled = false;
+        if (btn) {
+            btn.innerText = oldText;
+            btn.disabled = false;
+        }
       }
     }
 
-    // 🌟 极速删除：彻底抛弃 index 错位风险
+    // 🌟 极速删除
     async function deleteRecord(index) {
       try {
         const item = waferData[index];
