@@ -30,18 +30,31 @@
     .search-bar button:hover { background: #f5f5f5; }
 
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e8e8e8; border-radius: 8px; background: #fff; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; min-width: 2600px; /* 加宽了表格 */ }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; min-width: 2600px; }
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    tr:hover { background: #fcfcfc; }
     
     /* 调整列宽 */
     th:nth-child(1) { width: 100px; } th:nth-child(2) { width: 120px; } th:nth-child(3) { width: 120px; }
     th:nth-child(4) { width: 120px; } th:nth-child(5) { width: 150px; } th:nth-child(6) { width: 150px; }
-    th:nth-child(7) { width: 100px; } th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 180px; }
+    th:nth-child(7) { width: 110px; } th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 180px; }
     th:nth-child(10) { width: 90px; } th:nth-child(11) { width: 80px; } th:nth-child(12) { width: 100px; }
     th:nth-child(13) { width: 90px; } th:nth-child(14) { width: 80px; } th:nth-child(15) { width: 80px; }
     th:nth-child(16) { width: 100px; } th:nth-child(17) { width: 110px; } th:nth-child(18) { width: 180px; } 
+
+    /* 🌟 折叠交互样式 */
+    .group-header { background-color: #f9fbfd; cursor: pointer; transition: background 0.2s; border-left: 4px solid #1677ff; }
+    .group-header:hover { background-color: #e6f4ff; }
+    .group-header td { padding: 16px 10px; }
+    .group-icon { display: inline-block; transition: transform 0.2s; margin-right: 8px; color: #1677ff; font-weight: bold; }
+    .group-icon.expanded { transform: rotate(90deg); }
+    .group-info { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+    .group-info strong { font-size: 15px; }
+    .group-badge { background: #fff; border: 1px solid #d9d9d9; padding: 2px 8px; border-radius: 12px; font-size: 12px; color: #666; }
+    
+    .child-row { display: none; background-color: #fff; }
+    .child-row.show { display: table-row; }
+    .child-row td:first-child { padding-left: 30px; border-left: 2px solid #e6f4ff; }
 
     .ship-date { color: #0958d9; font-weight: 600; background: #e6f4ff; padding: 4px 8px; border-radius: 4px; display: inline-block; }
     
@@ -241,6 +254,7 @@
 
     let waferData = []; 
     let currentSearch = ''; 
+    let expandedGroups = new Set(); // 记录当前展开的组（MASK+LOT）
 
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB","交给Owner", "寄出"
@@ -276,17 +290,14 @@
         locSelect.appendChild(opt);
       });
 
-      // 绑定新增页面的日期联动
       document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
       document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
       
-      // 绑定编辑页面的日期联动
       document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
       document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
 
       loadData();
       document.getElementById('pie-shipDate').valueAsDate = new Date();
-      // 初始化时触发一次计算，默认+14天
       calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'); 
     });
 
@@ -354,6 +365,16 @@
       });
     }
 
+    // 切换折叠/展开状态
+    function toggleGroup(groupKey) {
+      if (expandedGroups.has(groupKey)) {
+        expandedGroups.delete(groupKey);
+      } else {
+        expandedGroups.add(groupKey);
+      }
+      renderTable(); // 重新渲染即可
+    }
+
     function renderTable() {
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
@@ -381,76 +402,103 @@
         return;
       }
 
-      tbody.innerHTML = dataToRender.map((item) => {
-        const originalIndex = waferData.indexOf(item);
-
-        let badgeClass = 'status-default';
-        let dotColor = '#faad14'; 
-        if (item.status === '测试中') { badgeClass = 'status-testing'; dotColor = '#1677ff'; }
-        else if (['完成', '报告PPT', '无需测试'].includes(item.status)) { badgeClass = 'status-done'; dotColor = '#52c41a'; }
-        else if (item.status === 'Hold') { badgeClass = 'status-hold'; dotColor = '#eb2f96'; }
-        else if (item.status === '测试异常') { badgeClass = 'status-error'; dotColor = '#cf1322'; }
-
-        const formatReport = (text) => {
-          if (!text || text.trim() === '') return '-';
-          let cleanText = text.trim();
-          
-          if (cleanText.startsWith('http://') || cleanText.startsWith('https://')) {
-            return `<a href="${cleanText}" target="_blank" class="link-btn" title="${cleanText}">📄 查看</a>`;
-          }
-          
-          if (cleanText.startsWith('\\') || cleanText.match(/^[a-zA-Z]:\\/)) {
-            if (cleanText.startsWith('\\') && !cleanText.startsWith('\\\\')) {
-                cleanText = '\\' + cleanText; 
-            }
-            const safeEncodedText = encodeURIComponent(cleanText);
-            return `<div class="path-btn" title="点击复制路径：${cleanText}" onclick="copyTextToClipboard('${safeEncodedText}', event)">💻 ${cleanText}</div>`;
-          }
-          
-          return `<div class="report-text" title="${cleanText}">${cleanText}</div>`;
-        };
-
-        const pieReportHtml = formatReport(item.pieReport);
-        const testerReportHtml = formatReport(item.testerReport);
-
-        // 预期完成时间渲染
-        let expectedHtml = '-';
-        if (item.expectedDate) {
-           const isUrgent = item.urgency === '加急';
-           const expClass = isUrgent ? 'exp-red' : 'exp-green';
-           expectedHtml = `<span class="exp-badge ${expClass}">${item.expectedDate}</span>`;
+      // 🌟 按 MASK + LOT 分组
+      const groups = {};
+      dataToRender.forEach(item => {
+        const key = `${item.mask}_${item.lot}`;
+        if (!groups[key]) {
+          groups[key] = [];
         }
+        groups[key].push(item);
+      });
 
-        return `
-          <tr>
-            <td><span class="ship-date">${item.shipDate || '-'}</span></td>
+      let html = '';
+      // 遍历每个分组
+      Object.keys(groups).forEach(key => {
+        const items = groups[key];
+        const firstItem = items[0];
+        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; // 搜索时强制展开
+
+        // 渲染汇总行
+        html += `
+          <tr class="group-header" onclick="toggleGroup('${key}')">
+            <td><span class="ship-date">${firstItem.shipDate || '-'}</span></td>
             <td>
-              <span class="status-dot" style="background: ${dotColor};"></span>
-              <strong>${item.mask || '-'}</strong>
+              <span class="group-icon ${isExpanded ? 'expanded' : ''}">▶</span>
+              <strong>${firstItem.mask || '-'}</strong>
             </td>
-            <td>${item.lot || '-'}</td>
-            <td>${item.wafer || '-'}</td>
-            <td><div class="note-text" title="${item.remarks || ''}">${item.remarks || '-'}</div></td>
-            <td><div class="note-text" title="${item.testReq || ''}">${item.testReq || '-'}</div></td>
-            <td>${expectedHtml}</td>
-            <td>${pieReportHtml}</td>
-            <td>${item.testStartDate || '-'}</td>
-            <td><div class="test-notes-box" title="${item.testNotes || ''}">${item.testNotes || '-'}</div></td>
-            <td>${item.testerName || '-'}</td>
-            <td>${item.pieName || '-'}</td>
-            <td>${item.isCut || '-'}</td>
-            <td>${item.location || '-'}</td>
-            <td><span class="badge ${badgeClass}">${item.status || '待测试'}</span></td>
-            <td>${item.testEndDate || '-'}</td>
-            <td>${testerReportHtml}</td>
-            <td>
-              <button class="btn-edit btn-tester" onclick="openUpdateModal(${originalIndex})">测试更新</button>
-              <button class="btn-edit btn-pie" onclick="openPieEditModal(${originalIndex})">改PIE信息</button>
-              <button class="btn-edit btn-delete" onclick="deleteRecord(${originalIndex})">删除</button>
+            <td>${firstItem.lot || '-'}</td>
+            <td colspan="3">
+              <div class="group-info">
+                <span>包含 <strong>${items.length}</strong> 片晶圆</span>
+                <span class="group-badge">点击展开/折叠</span>
+              </div>
             </td>
+            <td colspan="12"></td>
           </tr>
         `;
-      }).join('');
+
+        // 渲染子行
+        items.forEach((item, idx) => {
+          const originalIndex = waferData.indexOf(item);
+          let badgeClass = 'status-default';
+          let dotColor = '#faad14'; 
+          if (item.status === '测试中') { badgeClass = 'status-testing'; dotColor = '#1677ff'; }
+          else if (['完成', '报告PPT', '无需测试'].includes(item.status)) { badgeClass = 'status-done'; dotColor = '#52c41a'; }
+          else if (item.status === 'Hold') { badgeClass = 'status-hold'; dotColor = '#eb2f96'; }
+          else if (item.status === '测试异常') { badgeClass = 'status-error'; dotColor = '#cf1322'; }
+
+          const formatReport = (text) => {
+            if (!text || text.trim() === '') return '-';
+            let cleanText = text.trim();
+            if (cleanText.startsWith('http://') || cleanText.startsWith('https://')) {
+              return `<a href="${cleanText}" target="_blank" class="link-btn" title="${cleanText}">📄 查看</a>`;
+            }
+            if (cleanText.startsWith('\\') || cleanText.match(/^[a-zA-Z]:\\/)) {
+              if (cleanText.startsWith('\\') && !cleanText.startsWith('\\\\')) cleanText = '\\' + cleanText; 
+              const safeEncodedText = encodeURIComponent(cleanText);
+              return `<div class="path-btn" title="点击复制路径：${cleanText}" onclick="copyTextToClipboard('${safeEncodedText}', event)">💻 ${cleanText}</div>`;
+            }
+            return `<div class="report-text" title="${cleanText}">${cleanText}</div>`;
+          };
+
+          let expectedHtml = '-';
+          if (item.expectedDate) {
+             const isUrgent = item.urgency === '加急';
+             const expClass = isUrgent ? 'exp-red' : 'exp-green';
+             expectedHtml = `<span class="exp-badge ${expClass}">${item.expectedDate}</span>`;
+          }
+
+          html += `
+            <tr class="child-row ${isExpanded ? 'show' : ''}">
+              <td></td> <!-- 出片时间留空，因为汇总行有了 -->
+              <td style="padding-left: 30px;"><span class="status-dot" style="background: ${dotColor};"></span>${item.wafer || '-'}</td>
+              <td></td>
+              <td></td>
+              <td><div class="note-text" title="${item.remarks || ''}">${item.remarks || '-'}</div></td>
+              <td><div class="note-text" title="${item.testReq || ''}">${item.testReq || '-'}</div></td>
+              <td>${expectedHtml}</td>
+              <td>${formatReport(item.pieReport)}</td>
+              <td>${item.testStartDate || '-'}</td>
+              <td><div class="test-notes-box" title="${item.testNotes || ''}">${item.testNotes || '-'}</div></td>
+              <td>${item.testerName || '-'}</td>
+              <td>${item.pieName || '-'}</td>
+              <td>${item.isCut || '-'}</td>
+              <td>${item.location || '-'}</td>
+              <td><span class="badge ${badgeClass}">${item.status || '待测试'}</span></td>
+              <td>${item.testEndDate || '-'}</td>
+              <td>${formatReport(item.testerReport)}</td>
+              <td>
+                <button class="btn-edit btn-tester" onclick="openUpdateModal(${originalIndex})">测试更新</button>
+                <button class="btn-edit btn-pie" onclick="openPieEditModal(${originalIndex})">改PIE信息</button>
+                <button class="btn-edit btn-delete" onclick="deleteRecord(${originalIndex})">删除</button>
+              </td>
+            </tr>
+          `;
+        });
+      });
+
+      tbody.innerHTML = html;
     }
 
     async function submitUpdate() {
@@ -523,7 +571,6 @@
         const testReq = cleanStr(document.getElementById('edit-pie-testReq').value);
         const pieReport = cleanStr(document.getElementById('edit-pie-report').value);
         
-        // 获取新增字段
         const urgency = document.getElementById('edit-pie-urgency').value;
         const expectedDate = document.getElementById('edit-pie-expectedDate').value;
 
@@ -576,6 +623,7 @@
         const res = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
+          keepalive: true, 
           body: JSON.stringify({
             action: 'edit_wafer',
             recordId: recordId,
@@ -601,8 +649,8 @@
         loadData(); 
       } finally {
         if (btn) {
-            btn.innerText = oldText;
-            btn.disabled = false;
+          btn.innerText = oldText;
+          btn.disabled = false;
         }
       }
     }
@@ -682,7 +730,6 @@
       document.getElementById('edit-pie-testReq').value = item.testReq || '';
       document.getElementById('edit-pie-report').value = item.pieReport || '';
       
-      // 回显紧急程度和预期时间
       document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
       document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
 
@@ -710,10 +757,8 @@
           shipDate: document.getElementById('pie-shipDate').value,
           pieName: document.getElementById('pie-name').value.trim(),
           pieReport: document.getElementById('pie-report').value.trim(),
-          
           urgency: document.getElementById('pie-urgency').value,
           expectedDate: expectedDate,
-
           testerReport: '', testerName: '', testStartDate: '', testEndDate: '', status: '待测试', location: '', isCut: '', testNotes: ''
         };
 
@@ -729,6 +774,11 @@
 
         recordsToAdd.forEach(r => waferData.push(r));
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        
+        // 自动展开刚刚添加的这个组，方便用户看到
+        const newKey = `${baseRecord.mask}_${baseRecord.lot}`;
+        expandedGroups.add(newKey);
+
         renderTable();
         
         showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
