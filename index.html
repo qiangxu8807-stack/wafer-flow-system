@@ -373,7 +373,7 @@
       renderTable(); 
     }
 
-    function renderTable() {
+        function renderTable() {
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
         tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
@@ -400,6 +400,7 @@
         return;
       }
 
+      // 🌟 按 MASK + LOT 分组
       const groups = {};
       dataToRender.forEach(item => {
         const key = `${item.mask}_${item.lot}`;
@@ -410,29 +411,60 @@
       });
 
       let html = '';
+      // 遍历每个分组
       Object.keys(groups).forEach(key => {
         const items = groups[key];
         const firstItem = items[0];
-        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; 
+        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; // 搜索时强制展开
 
+        // 🌟 计算汇总信息
+        let statusCount = { '完成': 0, '测试中': 0, '待测试': 0, 'Hold': 0, '异常': 0, '其他': 0 };
+        let hasUrgent = false;
+        items.forEach(it => {
+          if (it.urgency === '加急') hasUrgent = true;
+          
+          if (['完成', '报告PPT', '无需测试'].includes(it.status)) statusCount['完成']++;
+          else if (it.status === '测试中' || it.status === '待分析') statusCount['测试中']++;
+          else if (it.status === 'Hold') statusCount['Hold']++;
+          else if (it.status === '测试异常') statusCount['异常']++;
+          else statusCount['待测试']++;
+        });
+
+        let statusHtml = '';
+        if (statusCount['完成'] > 0) statusHtml += `<span style="color:#389e0d; font-weight:bold;">完成:${statusCount['完成']} </span>`;
+        if (statusCount['测试中'] > 0) statusHtml += `<span style="color:#1677ff; font-weight:bold;">测试中:${statusCount['测试中']} </span>`;
+        if (statusCount['待测试'] > 0) statusHtml += `<span style="color:#d48806;">待测试:${statusCount['待测试']} </span>`;
+        if (statusCount['Hold'] > 0) statusHtml += `<span style="color:#c41d7f; font-weight:bold;">Hold:${statusCount['Hold']} </span>`;
+        if (statusCount['异常'] > 0) statusHtml += `<span style="color:#cf1322; font-weight:bold;">异常:${statusCount['异常']} </span>`;
+
+        const urgentBadge = hasUrgent ? `<span style="background:#fff1f0; color:#cf1322; border:1px solid #ffa39e; padding:2px 6px; border-radius:4px; font-size:12px; font-weight:bold; margin-left:8px;">🚨 加急</span>` : '';
+
+        // 渲染汇总行 (修改了 colspan 分配，让信息更紧凑)
         html += `
           <tr class="group-header" onclick="toggleGroup('${key}')">
-            <td><span class="ship-date">${firstItem.shipDate || '-'}</span></td>
-            <td>
+            <td style="padding-left: 20px;">
               <span class="group-icon ${isExpanded ? 'expanded' : ''}">▶</span>
-              <strong>${firstItem.mask || '-'}</strong>
+              <span class="ship-date">${firstItem.shipDate || '-'}</span>
             </td>
+            <td><strong>${firstItem.mask || '-'}</strong>${urgentBadge}</td>
             <td>${firstItem.lot || '-'}</td>
-            <td colspan="3">
-              <div class="group-info">
-                <span>包含 <strong>${items.length}</strong> 片晶圆</span>
-                <span class="group-badge">点击展开/折叠</span>
-              </div>
+            <td><span class="group-badge" style="background:#e6f4ff; color:#0958d9; border-color:#91caff;">共 ${items.length} 片</span></td>
+            
+            <!-- 状态汇总 -->
+            <td colspan="2" style="font-size: 13px;">${statusHtml}</td>
+            
+            <!-- 内容摘要 -->
+            <td colspan="3" style="color: #666; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${firstItem.remarks}">
+              备注: ${firstItem.remarks || '-'}
             </td>
-            <td colspan="12"></td>
+            <td colspan="3" style="color: #666; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${firstItem.testReq}">
+              测试: ${firstItem.testReq || '-'}
+            </td>
+            <td colspan="8"></td>
           </tr>
         `;
 
+        // 渲染子行（保持不变）
         items.forEach((item, idx) => {
           const originalIndex = waferData.indexOf(item);
           let badgeClass = 'status-default';
@@ -465,7 +497,7 @@
 
           html += `
             <tr class="child-row ${isExpanded ? 'show' : ''}">
-              <td></td> 
+              <td></td> <!-- 出片时间 -->
               <td style="padding-left: 30px;"><span class="status-dot" style="background: ${dotColor};"></span>${item.wafer || '-'}</td>
               <td></td>
               <td></td>
