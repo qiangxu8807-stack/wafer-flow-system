@@ -373,7 +373,7 @@
       renderTable(); 
     }
 
-        function renderTable() {
+            function renderTable() {
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
         tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
@@ -411,18 +411,26 @@
       });
 
       let html = '';
+      
       // 遍历每个分组
       Object.keys(groups).forEach(key => {
         const items = groups[key];
         const firstItem = items[0];
-        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; // 搜索时强制展开
+        const isExpanded = expandedGroups.has(key) || currentSearch !== '';
 
-        // 🌟 计算汇总信息
+        // 🌟 计算状态统计
         let statusCount = { '完成': 0, '测试中': 0, '待测试': 0, 'Hold': 0, '异常': 0, '其他': 0 };
         let hasUrgent = false;
+        let earliestExpected = '-';
+
         items.forEach(it => {
           if (it.urgency === '加急') hasUrgent = true;
-          
+          if (it.expectedDate) {
+            if (earliestExpected === '-' || it.expectedDate < earliestExpected) {
+              earliestExpected = it.expectedDate;
+            }
+          }
+
           if (['完成', '报告PPT', '无需测试'].includes(it.status)) statusCount['完成']++;
           else if (it.status === '测试中' || it.status === '待分析') statusCount['测试中']++;
           else if (it.status === 'Hold') statusCount['Hold']++;
@@ -437,51 +445,30 @@
         if (statusCount['Hold'] > 0) statusHtml += `<span style="color:#c41d7f; font-weight:bold;">Hold:${statusCount['Hold']} </span>`;
         if (statusCount['异常'] > 0) statusHtml += `<span style="color:#cf1322; font-weight:bold;">异常:${statusCount['异常']} </span>`;
 
-                // 🌟 计算最早预期完成时间和加急标记
-        let earliestExpected = '-';
-        let hasUrgent = false;
-        items.forEach(it => {
-          if (it.urgency === '加急') hasUrgent = true;
-          if (it.expectedDate) {
-            if (earliestExpected === '-' || it.expectedDate < earliestExpected) {
-              earliestExpected = it.expectedDate;
-            }
-          }
-        });
         const expClass = hasUrgent ? 'exp-red' : 'exp-green';
         const expectedSummaryHtml = earliestExpected !== '-' ? `<span class="exp-badge ${expClass}">${earliestExpected}</span>` : '-';
 
-        // 🌟 渲染汇总行（严格与表头列名对齐）
+        // 渲染汇总行（严格与表头列名对齐）
         html += `
           <tr class="group-header" onclick="toggleGroup('${key}')">
-            <!-- 1. 出片时间 -->
             <td style="padding-left: 20px;">
               <span class="group-icon ${isExpanded ? 'expanded' : ''}">▶</span>
               <span class="ship-date">${firstItem.shipDate || '-'}</span>
             </td>
-            <!-- 2. MASK -->
             <td><strong>${firstItem.mask || '-'}</strong>${hasUrgent ? ' <span style="color:#cf1322;font-weight:bold;">🚨</span>' : ''}</td>
-            <!-- 3. LOT -->
             <td>${firstItem.lot || '-'}</td>
-            <!-- 4. WAFER -->
             <td><span class="group-badge" style="background:#e6f4ff; color:#0958d9; border-color:#91caff;">共 ${items.length} 片</span></td>
-            <!-- 5. remarks -->
             <td><div class="note-text" style="color: #888;" title="${firstItem.remarks || ''}">${firstItem.remarks || '-'}</div></td>
-            <!-- 6. 测试内容 -->
             <td><div class="note-text" style="color: #888;" title="${firstItem.testReq || ''}">${firstItem.testReq || '-'}</div></td>
-            <!-- 7. 预期完成 -->
             <td>${expectedSummaryHtml}</td>
-            <!-- 8. LOT报告 -->
             <td>-</td>
-            <!-- 9. 测试时间 -->
             <td>-</td>
-            <!-- 10. 测试情况 (在这里展示进度统计) -->
             <td>${statusHtml}</td>
-            <!-- 11-18. 剩下的列全部合并空着 -->
             <td colspan="8"></td>
           </tr>
         `;
-        // 渲染子行（保持不变）
+
+        // 渲染子行
         items.forEach((item, idx) => {
           const originalIndex = waferData.indexOf(item);
           let badgeClass = 'status-default';
@@ -514,7 +501,7 @@
 
           html += `
             <tr class="child-row ${isExpanded ? 'show' : ''}">
-              <td></td> <!-- 出片时间 -->
+              <td></td>
               <td style="padding-left: 30px;"><span class="status-dot" style="background: ${dotColor};"></span>${item.wafer || '-'}</td>
               <td></td>
               <td></td>
@@ -539,7 +526,7 @@
             </tr>
           `;
         });
-      });
+      }); // 🌟 注意：这里是 Object.keys(groups).forEach 的正确闭合
 
       tbody.innerHTML = html;
     }
