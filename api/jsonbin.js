@@ -12,6 +12,9 @@ export default async function handler(req, res) {
   // 注意：这里的变量名必须和你 Vercel 后台设置的一致
   const BIN_ID = process.env.JSONBIN_BIN_ID;
   const API_KEY = process.env.JSONBIN_KEY;
+  
+  // 🌟 从 Vercel 环境变量读取删除密码（如果你没配，默认是 xqxq）
+  const DELETE_PASSWORD = process.env.DELETE_PASSWORD || 'xqxq';
 
   if (!BIN_ID || !API_KEY) {
     return res.status(500).json({ error: 'Vercel 环境变量未配置' });
@@ -47,8 +50,15 @@ export default async function handler(req, res) {
         return res.status(putRes.status).json(await putRes.json());
       }
 
-      // 🌟 新版精准操作逻辑
-      const { action, recordId, updatedData, recordsToAdd } = payload;
+      // 新版精准操作逻辑
+      const { action, recordId, updatedData, recordsToAdd, password } = payload;
+
+      // 🌟 核心拦截：如果是删除操作，先校验密码
+      if (action === 'delete') {
+        if (password !== DELETE_PASSWORD) {
+          return res.status(403).json({ error: '删除口令错误，操作已被拒绝！' });
+        }
+      }
 
       // 去 JSONBin 拉取服务器上最新的全量数据
       const getRes = await fetch(`${baseUrl}/latest`, {
@@ -83,7 +93,7 @@ export default async function handler(req, res) {
         }
       }
 
-      // 将合并后的最新数据保存回 JSONBin
+      // 🌟 将合并后的最新数据保存回 JSONBin（紧凑格式，自动省空间）
       const putRes = await fetch(baseUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'X-Access-Key': API_KEY },
