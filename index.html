@@ -254,7 +254,7 @@
 
     let waferData = []; 
     let currentSearch = ''; 
-    let expandedGroups = new Set(); // 记录当前展开的组（MASK+LOT）
+    let expandedGroups = new Set(); 
 
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB","交给Owner", "寄出"
@@ -265,7 +265,6 @@
     for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-01架-0${i}层`);
     for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
 
-    // 联动计算预期完成日期
     function calcExpectedDate(shipDateInputId, urgencyInputId, targetInputId) {
       const shipDateStr = document.getElementById(shipDateInputId).value;
       const urgency = document.getElementById(urgencyInputId).value;
@@ -365,14 +364,13 @@
       });
     }
 
-    // 切换折叠/展开状态
     function toggleGroup(groupKey) {
       if (expandedGroups.has(groupKey)) {
         expandedGroups.delete(groupKey);
       } else {
         expandedGroups.add(groupKey);
       }
-      renderTable(); // 重新渲染即可
+      renderTable(); 
     }
 
     function renderTable() {
@@ -402,7 +400,6 @@
         return;
       }
 
-      // 🌟 按 MASK + LOT 分组
       const groups = {};
       dataToRender.forEach(item => {
         const key = `${item.mask}_${item.lot}`;
@@ -413,13 +410,11 @@
       });
 
       let html = '';
-      // 遍历每个分组
       Object.keys(groups).forEach(key => {
         const items = groups[key];
         const firstItem = items[0];
-        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; // 搜索时强制展开
+        const isExpanded = expandedGroups.has(key) || currentSearch !== ''; 
 
-        // 渲染汇总行
         html += `
           <tr class="group-header" onclick="toggleGroup('${key}')">
             <td><span class="ship-date">${firstItem.shipDate || '-'}</span></td>
@@ -438,7 +433,6 @@
           </tr>
         `;
 
-        // 渲染子行
         items.forEach((item, idx) => {
           const originalIndex = waferData.indexOf(item);
           let badgeClass = 'status-default';
@@ -471,7 +465,7 @@
 
           html += `
             <tr class="child-row ${isExpanded ? 'show' : ''}">
-              <td></td> <!-- 出片时间留空，因为汇总行有了 -->
+              <td></td> 
               <td style="padding-left: 30px;"><span class="status-dot" style="background: ${dotColor};"></span>${item.wafer || '-'}</td>
               <td></td>
               <td></td>
@@ -655,6 +649,7 @@
       }
     }
 
+    // 🌟 核心修改：把密码发给后端验证
     async function deleteRecord(index) {
       try {
         const item = waferData[index];
@@ -664,12 +659,27 @@
         const confirmMsg = `⚠️ 警告：确定要删除以下这条记录吗？此操作不可逆！\n\nMASK: ${item.mask}\nLOT: ${item.lot}\nWAFER: ${item.wafer}`;
         if (!confirm(confirmMsg)) return;
 
-        const SECRET_PASSWORD = 'xqxq'; 
         const password = prompt("请输入删除口令：");
-        
-        if (!password || password.trim() !== SECRET_PASSWORD) {
-          alert("口令错误，删除已取消！");
-          return;
+        if (!password) return;
+
+        showMsg('正在验证口令...', 'success');
+
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'delete',
+            recordId: recordId,
+            password: password
+          })
+        });
+
+        if (!res.ok) {
+          if (res.status === 403) {
+             const errData = await res.json();
+             throw new Error(errData.error || '口令错误');
+          }
+          throw new Error(`服务器错误: ${res.status}`);
         }
 
         const realIndex = waferData.findIndex(r => r.id === recordId);
@@ -677,19 +687,8 @@
         renderTable();
         showMsg('记录已成功删除', 'success');
 
-        fetch(API_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'delete',
-            recordId: recordId
-          })
-        }).catch(e => {
-          console.error(e);
-          alert('后台同步失败，请刷新页面确认数据！');
-        });
       } catch (err) {
-        alert("发生错误：" + err.message);
+        alert("❌ 删除失败！\n" + err.message);
       }
     }
 
@@ -775,7 +774,6 @@
         recordsToAdd.forEach(r => waferData.push(r));
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
         
-        // 自动展开刚刚添加的这个组，方便用户看到
         const newKey = `${baseRecord.mask}_${baseRecord.lot}`;
         expandedGroups.add(newKey);
 
