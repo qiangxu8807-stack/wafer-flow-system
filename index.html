@@ -30,17 +30,18 @@
     .search-bar button:hover { background: #f5f5f5; }
 
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e8e8e8; border-radius: 8px; background: #fff; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; min-width: 2400px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; min-width: 2600px; /* 加宽了表格 */ }
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
     tr:hover { background: #fcfcfc; }
     
+    /* 调整列宽 */
     th:nth-child(1) { width: 100px; } th:nth-child(2) { width: 120px; } th:nth-child(3) { width: 120px; }
     th:nth-child(4) { width: 120px; } th:nth-child(5) { width: 150px; } th:nth-child(6) { width: 150px; }
-    th:nth-child(7) { width: 90px; }  th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 180px; }
+    th:nth-child(7) { width: 100px; } th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 180px; }
     th:nth-child(10) { width: 90px; } th:nth-child(11) { width: 80px; } th:nth-child(12) { width: 100px; }
     th:nth-child(13) { width: 90px; } th:nth-child(14) { width: 80px; } th:nth-child(15) { width: 80px; }
-    th:nth-child(16) { width: 100px; } th:nth-child(17) { width: 180px; } 
+    th:nth-child(16) { width: 100px; } th:nth-child(17) { width: 110px; } th:nth-child(18) { width: 180px; } 
 
     .ship-date { color: #0958d9; font-weight: 600; background: #e6f4ff; padding: 4px 8px; border-radius: 4px; display: inline-block; }
     
@@ -59,6 +60,11 @@
     .status-hold { background: #fff0f6; color: #c41d7f; border: 1px solid #ffadd2; }
     .status-error { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
     
+    /* 预期完成时间标签 */
+    .exp-badge { padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; }
+    .exp-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
+    .exp-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
+
     .test-notes-box { background-color: #fafafa; border-left: 3px solid #1677ff; padding: 6px 8px; border-radius: 4px; font-size: 12px; color: #333; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .note-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #888; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
@@ -108,6 +114,20 @@
         <div class="form-group"><label>出片时间 <span>*</span></label><input type="date" id="pie-shipDate"></div>
         <div class="form-group"><label>PIE负责人 <span>*</span></label><input type="text" id="pie-name"></div>
       </div>
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="form-group">
+          <label>紧急程度 <span>*</span></label>
+          <select id="pie-urgency">
+            <option value="正常">正常 (两周后)</option>
+            <option value="加急">加急 (一周后)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>预期完成时间 <span>*</span></label>
+          <input type="date" id="pie-expectedDate">
+        </div>
+        <div class="form-group" style="grid-column: span 1;"></div>
+      </div>
       <div class="form-grid" style="grid-template-columns: 1fr;">
         <div class="form-group"><label>remarks <span>*</span></label><input type="text" id="pie-remarks"></div>
         <div class="form-group"><label>测试内容 <span>*</span></label><textarea id="pie-testReq"></textarea></div>
@@ -129,6 +149,7 @@
           <thead>
             <tr>
               <th>出片时间</th><th>MASK</th><th>LOT</th><th>WAFER</th><th>remarks</th><th>测试内容</th>
+              <th>预期完成</th>
               <th>LOT报告</th>
               <th>测试时间</th><th>测试情况</th><th>测试负责人</th><th>PIE负责人</th><th>是否划片</th><th>存放位置</th><th>晶圆状态</th><th>完成时间</th>
               <th>测试报告</th>
@@ -136,7 +157,7 @@
             </tr>
           </thead>
           <tbody id="tester-tbody">
-            <tr><td colspan="17" style="text-align:center; color:#999;">加载中...</td></tr>
+            <tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>
           </tbody>
         </table>
       </div>
@@ -190,6 +211,19 @@
         <div class="form-group"><label>出片时间 <span>*</span></label><input type="date" id="edit-pie-shipDate"></div>
         <div class="form-group"><label>PIE负责人 <span>*</span></label><input type="text" id="edit-pie-name"></div>
       </div>
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="form-group">
+          <label>紧急程度 <span>*</span></label>
+          <select id="edit-pie-urgency">
+            <option value="正常">正常 (两周后)</option>
+            <option value="加急">加急 (一周后)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>预期完成时间 <span>*</span></label>
+          <input type="date" id="edit-pie-expectedDate">
+        </div>
+      </div>
       <div class="form-grid" style="grid-template-columns: 1fr;">
         <div class="form-group"><label>remarks <span>*</span></label><input type="text" id="edit-pie-remarks"></div>
         <div class="form-group"><label>测试内容 <span>*</span></label><textarea id="edit-pie-testReq"></textarea></div>
@@ -217,6 +251,21 @@
     for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-01架-0${i}层`);
     for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
 
+    // 联动计算预期完成日期
+    function calcExpectedDate(shipDateInputId, urgencyInputId, targetInputId) {
+      const shipDateStr = document.getElementById(shipDateInputId).value;
+      const urgency = document.getElementById(urgencyInputId).value;
+      if (!shipDateStr) return;
+      
+      const d = new Date(shipDateStr);
+      if (urgency === '加急') {
+        d.setDate(d.getDate() + 7);
+      } else {
+        d.setDate(d.getDate() + 14);
+      }
+      document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const locSelect = document.getElementById('upd-location');
       locSelect.innerHTML = '<option value="">请选择存放位置</option>';
@@ -227,8 +276,18 @@
         locSelect.appendChild(opt);
       });
 
+      // 绑定新增页面的日期联动
+      document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
+      document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
+      
+      // 绑定编辑页面的日期联动
+      document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
+      document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
+
       loadData();
       document.getElementById('pie-shipDate').valueAsDate = new Date();
+      // 初始化时触发一次计算，默认+14天
+      calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'); 
     });
 
     function switchTab(tabName) {
@@ -253,14 +312,13 @@
 
     async function loadData() {
       const tbody = document.getElementById('tester-tbody');
-      tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:#999;">加载中...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>';
       try {
         const res = await fetch(`${API_URL}?_t=${Date.now()}`);
         if (!res.ok) throw new Error(`获取数据失败: ${res.status}`);
         const json = await res.json();
         let serverData = Array.isArray(json.record) ? json.record : [];
         
-        // 兼容老数据：如果没有 id，前端先补一个随机数
         serverData.forEach(item => {
           if (!item.id) {
             item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
@@ -271,7 +329,7 @@
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
         renderTable();
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="17" style="text-align:center; color:red;">加载失败: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; color:red;">加载失败: ${e.message}</td></tr>`;
       }
     }
 
@@ -299,7 +357,7 @@
     function renderTable() {
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
         return;
       }
 
@@ -319,7 +377,7 @@
       }
 
       if (dataToRender.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:#999;">没有找到匹配的记录</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">没有找到匹配的记录</td></tr>';
         return;
       }
 
@@ -355,6 +413,14 @@
         const pieReportHtml = formatReport(item.pieReport);
         const testerReportHtml = formatReport(item.testerReport);
 
+        // 预期完成时间渲染
+        let expectedHtml = '-';
+        if (item.expectedDate) {
+           const isUrgent = item.urgency === '加急';
+           const expClass = isUrgent ? 'exp-red' : 'exp-green';
+           expectedHtml = `<span class="exp-badge ${expClass}">${item.expectedDate}</span>`;
+        }
+
         return `
           <tr>
             <td><span class="ship-date">${item.shipDate || '-'}</span></td>
@@ -366,6 +432,7 @@
             <td>${item.wafer || '-'}</td>
             <td><div class="note-text" title="${item.remarks || ''}">${item.remarks || '-'}</div></td>
             <td><div class="note-text" title="${item.testReq || ''}">${item.testReq || '-'}</div></td>
+            <td>${expectedHtml}</td>
             <td>${pieReportHtml}</td>
             <td>${item.testStartDate || '-'}</td>
             <td><div class="test-notes-box" title="${item.testNotes || ''}">${item.testNotes || '-'}</div></td>
@@ -386,7 +453,6 @@
       }).join('');
     }
 
-    // 🌟 极速更新
     async function submitUpdate() {
       try {
         const recordId = document.getElementById('upd-record-id').value;
@@ -403,7 +469,6 @@
           testerReport: document.getElementById('upd-testerReport').value.trim()
         };
 
-        // 本地立刻更新
         const index = waferData.findIndex(r => r.id === recordId);
         if (index !== -1) {
           Object.assign(waferData[index], updatedFields);
@@ -414,7 +479,6 @@
         closeModal('updateModal');
         showMsg('测试进度更新成功', 'success');
 
-        // 后台静默发送
         fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -432,7 +496,6 @@
       }
     }
 
-    // 🌟 极速PIE修改：带有按钮状态防抖和 keepalive 防刷新丢失
     async function submitPieEdit() {
       const btn = document.getElementById('btn-save-pie-edit');
       const oldText = btn ? btn.innerText : '保存修改';
@@ -445,16 +508,26 @@
         if (index === -1) return alert("在本地找不到该记录，请刷新页面后重试！");
 
         const originalRecord = waferData[index];
-        const rawWaferInput = document.getElementById('edit-pie-wafer').value.trim();
-        const mask = document.getElementById('edit-pie-mask').value.trim();
-        const lot = document.getElementById('edit-pie-lot').value.trim();
-        const shipDate = document.getElementById('edit-pie-shipDate').value;
-        const pieName = document.getElementById('edit-pie-name').value.trim();
-        const remarks = document.getElementById('edit-pie-remarks').value.trim();
-        const testReq = document.getElementById('edit-pie-testReq').value.trim();
-        const pieReport = document.getElementById('edit-pie-report').value.trim();
+        
+        const cleanStr = (str) => {
+          if (!str) return '';
+          return str.toString().replace(/[\u200B-\u200D\uFEFF\x00-\x1F\x7F]/g, '').trim();
+        };
 
-        if (!rawWaferInput || !mask || !lot || !shipDate || !pieName || !remarks || !testReq) {
+        const rawWaferInput = cleanStr(document.getElementById('edit-pie-wafer').value);
+        const mask = cleanStr(document.getElementById('edit-pie-mask').value);
+        const lot = cleanStr(document.getElementById('edit-pie-lot').value);
+        const shipDate = document.getElementById('edit-pie-shipDate').value;
+        const pieName = cleanStr(document.getElementById('edit-pie-name').value);
+        const remarks = cleanStr(document.getElementById('edit-pie-remarks').value);
+        const testReq = cleanStr(document.getElementById('edit-pie-testReq').value);
+        const pieReport = cleanStr(document.getElementById('edit-pie-report').value);
+        
+        // 获取新增字段
+        const urgency = document.getElementById('edit-pie-urgency').value;
+        const expectedDate = document.getElementById('edit-pie-expectedDate').value;
+
+        if (!rawWaferInput || !mask || !lot || !shipDate || !pieName || !remarks || !testReq || !expectedDate) {
           alert("请填写所有带 * 的必填项！");
           return;
         }
@@ -464,9 +537,8 @@
             waferList = [rawWaferInput]; 
         }
 
-        const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport };
+        const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport, urgency, expectedDate };
 
-        // 构造发给后台的数据
         let recordsToAdd = [];
         if (waferList.length > 1) {
             waferList.forEach((waferPiece, i) => {
@@ -474,40 +546,36 @@
                     ...originalRecord,
                     ...updatedFields,
                     id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
-                    wafer: waferPiece
+                    wafer: cleanStr(waferPiece)
                 });
             });
         } else {
             recordsToAdd.push({
                 ...originalRecord,
                 ...updatedFields,
-                wafer: waferList[0] || rawWaferInput
+                wafer: cleanStr(waferList[0] || rawWaferInput)
             });
         }
 
-        // 1. 瞬间更新本地 UI（让你看到拆分效果，保持秒开体验）
         if (waferList.length > 1) {
             waferData.splice(index, 1); 
             recordsToAdd.forEach(r => waferData.push(r));
         } else {
             Object.assign(waferData[index], updatedFields);
-            waferData[index].wafer = waferList[0] || rawWaferInput;
+            waferData[index].wafer = cleanStr(waferList[0] || rawWaferInput);
         }
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
         renderTable();
-        showMsg('拆分成功，正在后台保存...', 'success');
+        showMsg('正在保存...', 'success');
 
-        // 2. 按钮变成保存中，防止重复点击
         if (btn) {
             btn.innerText = '保存中...';
             btn.disabled = true;
         }
 
-        // 3. 强制等待请求完成，并加上 keepalive: true，哪怕你立刻按 F5 刷新，请求也会发完
         const res = await fetch(API_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          keepalive: true, 
           body: JSON.stringify({
             action: 'edit_wafer',
             recordId: recordId,
@@ -515,17 +583,22 @@
           })
         });
 
-        if (!res.ok) throw new Error(`服务器错误: ${res.status}`);
+        if (!res.ok) {
+            let errMsg = `状态码: ${res.status}`;
+            try {
+                const errData = await res.json();
+                if (errData.error || errData.message) errMsg += ` - ${errData.error || errData.message}`;
+            } catch (e) {}
+            throw new Error(errMsg);
+        }
 
         closeModal('pieEditModal');
         showMsg('拆分修改成功，已彻底同步云端！', 'success');
-        
-        // 4. 保存成功后，静默拉取一次最新全量数据，确保绝对同步
         loadData();
 
       } catch (err) {
-        alert("❌ 保存失败！请检查网络。\n" + err.message);
-        loadData(); // 失败则恢复现场
+        alert("❌ 保存失败！\n" + err.message);
+        loadData(); 
       } finally {
         if (btn) {
             btn.innerText = oldText;
@@ -534,7 +607,6 @@
       }
     }
 
-    // 🌟 极速删除
     async function deleteRecord(index) {
       try {
         const item = waferData[index];
@@ -609,22 +681,26 @@
       document.getElementById('edit-pie-remarks').value = item.remarks || '';
       document.getElementById('edit-pie-testReq').value = item.testReq || '';
       document.getElementById('edit-pie-report').value = item.pieReport || '';
+      
+      // 回显紧急程度和预期时间
+      document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
+      document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
+
       document.getElementById('pieEditModal').style.display = 'flex';
     }
 
-    // 🌟 极速新增
     async function submitPIE() {
       try {
         const rawWaferInput = document.getElementById('pie-wafer').value.trim();
-        
-        if (!rawWaferInput) {
-          return showMsg('请填写 WAFER', 'error');
-        }
+        if (!rawWaferInput) return showMsg('请填写 WAFER', 'error');
 
         let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
         if (waferList.length === 1 && rawWaferInput.includes('-')) {
             waferList = [rawWaferInput];
         }
+
+        const expectedDate = document.getElementById('pie-expectedDate').value;
+        if (!expectedDate) return showMsg('请选择预期完成时间', 'error');
 
         const baseRecord = {
           mask: document.getElementById('pie-mask').value.trim(),
@@ -634,6 +710,10 @@
           shipDate: document.getElementById('pie-shipDate').value,
           pieName: document.getElementById('pie-name').value.trim(),
           pieReport: document.getElementById('pie-report').value.trim(),
+          
+          urgency: document.getElementById('pie-urgency').value,
+          expectedDate: expectedDate,
+
           testerReport: '', testerName: '', testStartDate: '', testEndDate: '', status: '待测试', location: '', isCut: '', testNotes: ''
         };
 
@@ -675,7 +755,6 @@
       document.getElementById(modalId).style.display = 'none';
     }
 
-    // 🌟 极速导入
     async function handleBatchImport(event) {
       const file = event.target.files[0];
       if (!file) return;
