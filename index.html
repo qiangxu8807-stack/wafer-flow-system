@@ -258,4 +258,636 @@
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB","交给Owner", "寄出"
     ];
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0
+    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
+    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-02架-0${i}层`);
+    for (let i = 1; i <= 5; i++) fixedLocations.push(`C区-03架-0${i}层`);
+    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-01架-0${i}层`);
+    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
+
+    function calcExpectedDate(shipDateInputId, urgencyInputId, targetInputId) {
+      const shipDateStr = document.getElementById(shipDateInputId).value;
+      const urgency = document.getElementById(urgencyInputId).value;
+      if (!shipDateStr) return;
+      
+      const d = new Date(shipDateStr);
+      if (urgency === '加急') {
+        d.setDate(d.getDate() + 7);
+      } else {
+        d.setDate(d.getDate() + 14);
+      }
+      document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const locSelect = document.getElementById('upd-location');
+      locSelect.innerHTML = '<option value="">请选择存放位置</option>';
+      fixedLocations.forEach(loc => {
+        let opt = document.createElement('option');
+        opt.value = loc;
+        opt.textContent = loc;
+        locSelect.appendChild(opt);
+      });
+
+      document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
+      document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
+      
+      document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
+      document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
+
+      loadData();
+      document.getElementById('pie-shipDate').valueAsDate = new Date();
+      calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'); 
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+      
+      const tabEl = document.querySelector(`.tab[data-target="${tabName}"]`);
+      const contentEl = document.getElementById(`tab-${tabName}`);
+      
+      if (tabEl) tabEl.classList.add('active');
+      if (contentEl) contentEl.classList.add('active');
+      
+      if (tabName === 'tester') loadData();
+    }
+
+    function showMsg(text, type) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'message msg-' + type;
+      setTimeout(() => el.className = 'message', 3000);
+    }
+
+    async function loadData() {
+      const tbody = document.getElementById('tester-tbody');
+      tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>';
+      try {
+        const res = await fetch(`${API_URL}?_t=${Date.now()}`);
+        if (!res.ok) throw new Error(`获取数据失败: ${res.status}`);
+        const json = await res.json();
+        let serverData = Array.isArray(json.record) ? json.record : [];
+        
+        serverData.forEach(item => {
+          if (!item.id) {
+            item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
+          }
+        });
+
+        waferData = serverData;
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        renderTable();
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; color:red;">加载失败: ${e.message}</td></tr>`;
+      }
+    }
+
+    function handleSearch() {
+      currentSearch = document.getElementById('searchInput').value.toLowerCase().trim();
+      renderTable();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      currentSearch = '';
+      renderTable();
+    }
+
+    function copyTextToClipboard(encodedText, event) {
+      event.stopPropagation(); 
+      const text = decodeURIComponent(encodedText);
+      navigator.clipboard.writeText(text).then(() => {
+        showMsg('路径已复制到剪贴板', 'success');
+      }).catch(err => {
+        alert('复制失败，请手动选中复制');
+      });
+    }
+
+    function toggleGroup(groupKey) {
+      if (expandedGroups.has(groupKey)) {
+        expandedGroups.delete(groupKey);
+      } else {
+        expandedGroups.add(groupKey);
+      }
+      renderTable(); 
+    }
+
+    // ✅ 把 formatReport 提到外层，供汇总行和子行共用
+    function formatReport(text) {
+      if (!text || text.trim() === '') return '-';
+      let cleanText = text.trim();
+      if (cleanText.startsWith('http://') || cleanText.startsWith('https://')) {
+        return `<a href="${cleanText}" target="_blank" class="link-btn" title="${cleanText}">📄 查看</a>`;
+      }
+      if (cleanText.startsWith('\\') || cleanText.match(/^[a-zA-Z]:\\/)) {
+        if (cleanText.startsWith('\\') && !cleanText.startsWith('\\\\')) cleanText = '\\' + cleanText; 
+        const safeEncodedText = encodeURIComponent(cleanText);
+        return `<div class="path-btn" title="点击复制路径：${cleanText}" onclick="copyTextToClipboard('${safeEncodedText}', event)">💻 ${cleanText}</div>`;
+      }
+      return `<div class="report-text" title="${cleanText}">${cleanText}</div>`;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tester-tbody');
+      if (!waferData || waferData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
+        return;
+      }
+
+      let dataToRender = waferData;
+      if (currentSearch) {
+        dataToRender = waferData.filter(item => {
+          const matchMask = (item.mask || '').toLowerCase().includes(currentSearch);
+          const matchLot = (item.lot || '').toLowerCase().includes(currentSearch);
+          const matchWafer = (item.wafer || '').toLowerCase().includes(currentSearch);
+          const matchRemarks = (item.remarks || '').toLowerCase().includes(currentSearch);
+          const matchTestReq = (item.testReq || '').toLowerCase().includes(currentSearch);
+          const matchTester = (item.testerName || '').toLowerCase().includes(currentSearch);
+          const matchPie = (item.pieName || '').toLowerCase().includes(currentSearch);
+          const matchNotes = (item.testNotes || '').toLowerCase().includes(currentSearch);
+          return matchMask || matchLot || matchWafer || matchRemarks || matchTestReq || matchTester || matchPie || matchNotes;
+        });
+      }
+
+      if (dataToRender.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">没有找到匹配的记录</td></tr>';
+        return;
+      }
+
+      const groups = {};
+      dataToRender.forEach(item => {
+        const key = `${item.mask}_${item.lot}`;
+        if (!groups[key]) {
+          groups[key] = [];
+        }
+        groups[key].push(item);
+      });
+
+      let html = '';
+      
+      Object.keys(groups).forEach(key => {
+        const items = groups[key];
+        const firstItem = items[0];
+        const isExpanded = expandedGroups.has(key) || currentSearch !== '';
+
+        let statusCount = { '完成': 0, '测试中': 0, '待测试': 0, 'Hold': 0, '异常': 0 };
+        let hasUrgent = false;
+        let earliestExpected = '-';
+
+        items.forEach(it => {
+          if (it.urgency === '加急') hasUrgent = true;
+          if (it.expectedDate) {
+            if (earliestExpected === '-' || it.expectedDate < earliestExpected) {
+              earliestExpected = it.expectedDate;
+            }
+          }
+
+          if (['完成', '报告PPT', '无需测试'].includes(it.status)) statusCount['完成']++;
+          else if (it.status === '测试中' || it.status === '待分析') statusCount['测试中']++;
+          else if (it.status === 'Hold') statusCount['Hold']++;
+          else if (it.status === '测试异常') statusCount['异常']++;
+          else statusCount['待测试']++;
+        });
+
+        let statusHtml = '';
+        if (statusCount['完成'] > 0) statusHtml += `<span style="color:#389e0d; font-weight:bold; margin-right:4px;">完成:${statusCount['完成']}</span>`;
+        if (statusCount['测试中'] > 0) statusHtml += `<span style="color:#1677ff; font-weight:bold; margin-right:4px;">测试中:${statusCount['测试中']}</span>`;
+        if (statusCount['待测试'] > 0) statusHtml += `<span style="color:#d48806; margin-right:4px;">待测试:${statusCount['待测试']}</span>`;
+        if (statusCount['Hold'] > 0) statusHtml += `<span style="color:#c41d7f; font-weight:bold; margin-right:4px;">Hold:${statusCount['Hold']}</span>`;
+        if (statusCount['异常'] > 0) statusHtml += `<span style="color:#cf1322; font-weight:bold; margin-right:4px;">异常:${statusCount['异常']}</span>`;
+
+        const expClass = hasUrgent ? 'exp-red' : 'exp-green';
+        const expectedSummaryHtml = earliestExpected !== '-' ? `<span class="exp-badge ${expClass}">${earliestExpected}</span>` : '-';
+
+        // ✅ 汇总行：显示 PIE负责人 和 测试报告（取组内第一条）
+        const pieNameSummary = firstItem.pieName || '-';
+        const testerReportSummary = formatReport(firstItem.testerReport);
+
+        html += `
+          <tr class="group-header" onclick="toggleGroup('${key}')">
+            <td style="padding-left: 20px;">
+              <span class="group-icon ${isExpanded ? 'expanded' : ''}">▶</span>
+              <span class="ship-date">${firstItem.shipDate || '-'}</span>
+            </td>
+            <td><strong>${firstItem.mask || '-'}</strong>${hasUrgent ? ' <span style="color:#cf1322;font-weight:bold;">🚨</span>' : ''}</td>
+            <td>${firstItem.lot || '-'}</td>
+            <td><span class="group-badge" style="background:#e6f4ff; color:#0958d9; border-color:#91caff;">共 ${items.length} 片</span></td>
+            <td>${statusHtml}</td>
+            <td><div class="note-text" style="color: #888;" title="${firstItem.remarks || ''}">${firstItem.remarks || '-'}</div></td>
+            <td><div class="note-text" style="color: #888;" title="${firstItem.testReq || ''}">${firstItem.testReq || '-'}</div></td>
+            <td>${expectedSummaryHtml}</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>${pieNameSummary}</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>${testerReportSummary}</td>
+            <td>-</td>
+          </tr>
+        `;
+
+        items.forEach((item, idx) => {
+          const originalIndex = waferData.indexOf(item);
+          let badgeClass = 'status-default';
+          let dotColor = '#faad14'; 
+          if (item.status === '测试中') { badgeClass = 'status-testing'; dotColor = '#1677ff'; }
+          else if (['完成', '报告PPT', '无需测试'].includes(item.status)) { badgeClass = 'status-done'; dotColor = '#52c41a'; }
+          else if (item.status === 'Hold') { badgeClass = 'status-hold'; dotColor = '#eb2f96'; }
+          else if (item.status === '测试异常') { badgeClass = 'status-error'; dotColor = '#cf1322'; }
+
+          let expectedHtml = '-';
+          if (item.expectedDate) {
+             const isUrgent = item.urgency === '加急';
+             const expClass = isUrgent ? 'exp-red' : 'exp-green';
+             expectedHtml = `<span class="exp-badge ${expClass}">${item.expectedDate}</span>`;
+          }
+
+          html += `
+            <tr class="child-row ${isExpanded ? 'show' : ''}">
+              <td></td>
+              <td style="padding-left: 30px;"><span class="status-dot" style="background: ${dotColor};"></span>${item.wafer || '-'}</td>
+              <td></td>
+              <td></td>
+              <td><span class="badge ${badgeClass}">${item.status || '待测试'}</span></td>
+              <td><div class="note-text" title="${item.remarks || ''}">${item.remarks || '-'}</div></td>
+              <td><div class="note-text" title="${item.testReq || ''}">${item.testReq || '-'}</div></td>
+              <td>${expectedHtml}</td>
+              <td>${formatReport(item.pieReport)}</td>
+              <td>${item.testStartDate || '-'}</td>
+              <td><div class="test-notes-box" title="${item.testNotes || ''}">${item.testNotes || '-'}</div></td>
+              <td>${item.testerName || '-'}</td>
+              <td>${item.pieName || '-'}</td>
+              <td>${item.isCut || '-'}</td>
+              <td>${item.location || '-'}</td>
+              <td>${item.testEndDate || '-'}</td>
+              <td>${formatReport(item.testerReport)}</td>
+              <td>
+                <button class="btn-edit btn-tester" onclick="openUpdateModal(${originalIndex})">测试更新</button>
+                <button class="btn-edit btn-pie" onclick="openPieEditModal(${originalIndex})">改PIE信息</button>
+                <button class="btn-edit btn-delete" onclick="deleteRecord(${originalIndex})">删除</button>
+              </td>
+            </tr>
+          `;
+        });
+      }); 
+
+      tbody.innerHTML = html;
+    }
+
+    async function submitUpdate() {
+      try {
+        const recordId = document.getElementById('upd-record-id').value;
+        if (!recordId) return alert("数据异常：缺少唯一ID，无法更新");
+        
+        const updatedFields = {
+          testerName: document.getElementById('upd-testerName').value.trim(),
+          status: document.getElementById('upd-status').value,
+          isCut: document.getElementById('upd-isCut').value,
+          testStartDate: document.getElementById('upd-startDate').value,
+          testEndDate: document.getElementById('upd-endDate').value,
+          location: document.getElementById('upd-location').value,
+          testNotes: document.getElementById('upd-notes').value.trim(),
+          testerReport: document.getElementById('upd-testerReport').value.trim()
+        };
+
+        const index = waferData.findIndex(r => r.id === recordId);
+        if (index !== -1) {
+          Object.assign(waferData[index], updatedFields);
+          waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+          renderTable();
+        }
+        
+        closeModal('updateModal');
+        showMsg('测试进度更新成功', 'success');
+
+        fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update',
+            recordId: recordId,
+            updatedData: updatedFields
+          })
+        }).catch(e => {
+          console.error(e);
+          alert('后台同步失败，请刷新页面确认数据！');
+        });
+      } catch (err) {
+        alert("发生错误：" + err.message);
+      }
+    }
+
+    async function submitPieEdit() {
+      const btn = document.getElementById('btn-save-pie-edit');
+      const oldText = btn ? btn.innerText : '保存修改';
+      
+      try {
+        const recordId = document.getElementById('edit-pie-record-id').value;
+        if (!recordId) return alert("数据异常：缺少唯一ID");
+
+        const index = waferData.findIndex(r => r.id === recordId);
+        if (index === -1) return alert("在本地找不到该记录，请刷新页面后重试！");
+
+        const originalRecord = waferData[index];
+        
+        const cleanStr = (str) => {
+          if (!str) return '';
+          return str.toString().replace(/[\u200B-\u200D\uFEFF\x00-\x1F\x7F]/g, '').trim();
+        };
+
+        const rawWaferInput = cleanStr(document.getElementById('edit-pie-wafer').value);
+        const mask = cleanStr(document.getElementById('edit-pie-mask').value);
+        const lot = cleanStr(document.getElementById('edit-pie-lot').value);
+        const shipDate = document.getElementById('edit-pie-shipDate').value;
+        const pieName = cleanStr(document.getElementById('edit-pie-name').value);
+        const remarks = cleanStr(document.getElementById('edit-pie-remarks').value);
+        const testReq = cleanStr(document.getElementById('edit-pie-testReq').value);
+        const pieReport = cleanStr(document.getElementById('edit-pie-report').value);
+        
+        const urgency = document.getElementById('edit-pie-urgency').value;
+        const expectedDate = document.getElementById('edit-pie-expectedDate').value;
+
+        if (!rawWaferInput || !mask || !lot || !shipDate || !pieName || !remarks || !testReq || !expectedDate) {
+          alert("请填写所有带 * 的必填项！");
+          return;
+        }
+
+        let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+        if (waferList.length === 1 && rawWaferInput.includes('-')) {
+            waferList = [rawWaferInput]; 
+        }
+
+        const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport, urgency, expectedDate };
+
+        let recordsToAdd = [];
+        if (waferList.length > 1) {
+            waferList.forEach((waferPiece, i) => {
+                recordsToAdd.push({
+                    ...originalRecord,
+                    ...updatedFields,
+                    id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
+                    wafer: cleanStr(waferPiece)
+                });
+            });
+        } else {
+            recordsToAdd.push({
+                ...originalRecord,
+                ...updatedFields,
+                wafer: cleanStr(waferList[0] || rawWaferInput)
+            });
+        }
+
+        if (waferList.length > 1) {
+            waferData.splice(index, 1); 
+            recordsToAdd.forEach(r => waferData.push(r));
+        } else {
+            Object.assign(waferData[index], updatedFields);
+            waferData[index].wafer = cleanStr(waferList[0] || rawWaferInput);
+        }
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        renderTable();
+        showMsg('正在保存...', 'success');
+
+        if (btn) {
+            btn.innerText = '保存中...';
+            btn.disabled = true;
+        }
+
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true, 
+          body: JSON.stringify({
+            action: 'edit_wafer',
+            recordId: recordId,
+            recordsToAdd: recordsToAdd
+          })
+        });
+
+        if (!res.ok) {
+            let errMsg = `状态码: ${res.status}`;
+            try {
+                const errData = await res.json();
+                if (errData.error || errData.message) errMsg += ` - ${errData.error || errData.message}`;
+            } catch (e) {}
+            throw new Error(errMsg);
+        }
+
+        closeModal('pieEditModal');
+        showMsg('拆分修改成功，已彻底同步云端！', 'success');
+        loadData();
+
+      } catch (err) {
+        alert("❌ 保存失败！\n" + err.message);
+        loadData(); 
+      } finally {
+        if (btn) {
+          btn.innerText = oldText;
+          btn.disabled = false;
+        }
+      }
+    }
+
+    async function deleteRecord(index) {
+      try {
+        const item = waferData[index];
+        if (!item) return alert("找不到该记录");
+        
+        const recordId = item.id;
+        const confirmMsg = `⚠️ 警告：确定要删除以下这条记录吗？此操作不可逆！\n\nMASK: ${item.mask}\nLOT: ${item.lot}\nWAFER: ${item.wafer}`;
+        if (!confirm(confirmMsg)) return;
+
+        const password = prompt("请输入删除口令：");
+        if (!password) return;
+
+        showMsg('正在验证口令...', 'success');
+
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'delete',
+            recordId: recordId,
+            password: password
+          })
+        });
+
+        if (!res.ok) {
+          if (res.status === 403) {
+             const errData = await res.json();
+             throw new Error(errData.error || '口令错误');
+          }
+          throw new Error(`服务器错误: ${res.status}`);
+        }
+
+        const realIndex = waferData.findIndex(r => r.id === recordId);
+        if (realIndex !== -1) waferData.splice(realIndex, 1);
+        renderTable();
+        showMsg('记录已成功删除', 'success');
+
+      } catch (err) {
+        alert("❌ 删除失败！\n" + err.message);
+      }
+    }
+
+    function openUpdateModal(index) {
+      const item = waferData[index];
+      document.getElementById('upd-record-id').value = item.id;
+      document.getElementById('upd-testerName').value = item.testerName || '';
+      document.getElementById('upd-status').value = item.status || '待测试';
+      document.getElementById('upd-isCut').value = item.isCut || '';
+      document.getElementById('upd-startDate').value = item.testStartDate || '';
+      document.getElementById('upd-endDate').value = item.testEndDate || '';
+      document.getElementById('upd-testerReport').value = item.testerReport || '';
+      
+      const locSelect = document.getElementById('upd-location');
+      Array.from(locSelect.options).forEach(opt => {
+         if (opt.value !== "" && !fixedLocations.includes(opt.value)) opt.remove();
+      });
+      if (item.location && !Array.from(locSelect.options).some(opt => opt.value === item.location)) {
+        let newOpt = document.createElement('option');
+        newOpt.value = item.location; newOpt.textContent = item.location + " (历史)";
+        locSelect.appendChild(newOpt);
+      }
+      locSelect.value = item.location || '';
+
+      document.getElementById('upd-notes').value = item.testNotes || '';
+      document.getElementById('updateModal').style.display = 'flex';
+    }
+
+    function openPieEditModal(index) {
+      const item = waferData[index];
+      document.getElementById('edit-pie-record-id').value = item.id;
+      document.getElementById('edit-pie-mask').value = item.mask || '';
+      document.getElementById('edit-pie-lot').value = item.lot || '';
+      document.getElementById('edit-pie-wafer').value = item.wafer || '';
+      document.getElementById('edit-pie-shipDate').value = item.shipDate || '';
+      document.getElementById('edit-pie-name').value = item.pieName || '';
+      document.getElementById('edit-pie-remarks').value = item.remarks || '';
+      document.getElementById('edit-pie-testReq').value = item.testReq || '';
+      document.getElementById('edit-pie-report').value = item.pieReport || '';
+      
+      document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
+      document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
+
+      document.getElementById('pieEditModal').style.display = 'flex';
+    }
+
+    async function submitPIE() {
+      try {
+        const rawWaferInput = document.getElementById('pie-wafer').value.trim();
+        if (!rawWaferInput) return showMsg('请填写 WAFER', 'error');
+
+        let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+        if (waferList.length === 1 && rawWaferInput.includes('-')) {
+            waferList = [rawWaferInput];
+        }
+
+        const expectedDate = document.getElementById('pie-expectedDate').value;
+        if (!expectedDate) return showMsg('请选择预期完成时间', 'error');
+
+        const baseRecord = {
+          mask: document.getElementById('pie-mask').value.trim(),
+          lot: document.getElementById('pie-lot').value.trim(),
+          remarks: document.getElementById('pie-remarks').value.trim(),
+          testReq: document.getElementById('pie-testReq').value.trim(),
+          shipDate: document.getElementById('pie-shipDate').value,
+          pieName: document.getElementById('pie-name').value.trim(),
+          pieReport: document.getElementById('pie-report').value.trim(),
+          urgency: document.getElementById('pie-urgency').value,
+          expectedDate: expectedDate,
+          testerReport: '', testerName: '', testStartDate: '', testEndDate: '', status: '待测试', location: '', isCut: '', testNotes: ''
+        };
+
+        if (!baseRecord.mask || !baseRecord.lot || !baseRecord.shipDate || !baseRecord.pieName || !baseRecord.remarks || !baseRecord.testReq) {
+          return showMsg('请填写所有带 * 的必填项', 'error');
+        }
+
+        let recordsToAdd = waferList.map((waferPiece, index) => ({
+          ...baseRecord,
+          id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5), 
+          wafer: waferPiece
+        }));
+
+        recordsToAdd.forEach(r => waferData.push(r));
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        
+        const newKey = `${baseRecord.mask}_${baseRecord.lot}`;
+        expandedGroups.add(newKey);
+
+        renderTable();
+        
+        showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
+        ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
+        switchTab('tester');
+
+        fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'add',
+            recordsToAdd: recordsToAdd
+          })
+        }).catch(e => {
+          console.error(e);
+          alert('后台同步失败，请刷新页面确认数据！');
+        });
+      } catch (err) {
+        alert("发生错误：" + err.message);
+      }
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    async function handleBatchImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('batchStatus');
+      statusEl.textContent = '正在读取文件...';
+      
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const items = JSON.parse(e.target.result);
+          
+          const newItems = items.map(it => ({
+            ...it,
+            id: it.id || (Date.now().toString() + Math.random().toString(36).substring(2, 6))
+          }));
+
+          newItems.forEach(it => waferData.push(it));
+          waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+          renderTable();
+          statusEl.textContent = `🎉 导入成功！已提交 ${items.length} 条记录。`;
+          statusEl.style.color = 'green';
+
+          fetch(API_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'add',
+              recordsToAdd: newItems
+            })
+          }).then(res => {
+            if(!res.ok) throw new Error();
+            statusEl.textContent = `✅ 云端保存成功！`;
+          }).catch(err => {
+            statusEl.textContent = `❌ 云端保存失败，请刷新重试`;
+            statusEl.style.color = 'red';
+          });
+
+        } catch (err) {
+          statusEl.textContent = `❌ 导入失败: ${err.message}`;
+          statusEl.style.color = 'red';
+        }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
