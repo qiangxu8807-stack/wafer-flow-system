@@ -34,7 +34,6 @@
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
     
-    /* 调整列宽 */
     th:nth-child(1) { width: 120px; } th:nth-child(2) { width: 110px; } th:nth-child(3) { width: 110px; }
     th:nth-child(4) { width: 110px; } th:nth-child(5) { width: 120px; } th:nth-child(6) { width: 120px; }
     th:nth-child(7) { width: 110px; } th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 50px; }
@@ -42,7 +41,6 @@
     th:nth-child(13) { width: 80px; } th:nth-child(14) { width: 80px; } th:nth-child(15) { width: 80px; }
     th:nth-child(16) { width: 80px; } th:nth-child(17) { width: 80px; } th:nth-child(18) { width: 230px; } 
 
-    /* 🌟 折叠交互样式 */
     .group-header { background-color: #f9fbfd; cursor: pointer; transition: background 0.2s; border-left: 4px solid #1677ff; }
     .group-header:hover { background-color: #e6f4ff; }
     .group-header td { padding: 16px 10px; }
@@ -73,7 +71,6 @@
     .status-hold { background: #fff0f6; color: #c41d7f; border: 1px solid #ffadd2; }
     .status-error { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
     
-    /* 预期完成时间标签 */
     .exp-badge { padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; }
     .exp-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
     .exp-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
@@ -261,205 +258,4 @@
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB","交给Owner", "寄出"
     ];
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-02架-0${i}层`);
-    for (let i = 1; i <= 5; i++) fixedLocations.push(`C区-03架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-01架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
-
-    function calcExpectedDate(shipDateInputId, urgencyInputId, targetInputId) {
-      const shipDateStr = document.getElementById(shipDateInputId).value;
-      const urgency = document.getElementById(urgencyInputId).value;
-      if (!shipDateStr) return;
-      
-      const d = new Date(shipDateStr);
-      if (urgency === '加急') {
-        d.setDate(d.getDate() + 7);
-      } else {
-        d.setDate(d.getDate() + 14);
-      }
-      document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const locSelect = document.getElementById('upd-location');
-      locSelect.innerHTML = '<option value="">请选择存放位置</option>';
-      fixedLocations.forEach(loc => {
-        let opt = document.createElement('option');
-        opt.value = loc;
-        opt.textContent = loc;
-        locSelect.appendChild(opt);
-      });
-
-      document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
-      document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
-      
-      document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
-      document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
-
-      loadData();
-      document.getElementById('pie-shipDate').valueAsDate = new Date();
-      calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'); 
-    });
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-      
-      const tabEl = document.querySelector(`.tab[data-target="${tabName}"]`);
-      const contentEl = document.getElementById(`tab-${tabName}`);
-      
-      if (tabEl) tabEl.classList.add('active');
-      if (contentEl) contentEl.classList.add('active');
-      
-      if (tabName === 'tester') loadData();
-    }
-
-    function showMsg(text, type) {
-      const el = document.getElementById('msg');
-      el.textContent = text;
-      el.className = 'message msg-' + type;
-      setTimeout(() => el.className = 'message', 3000);
-    }
-
-    async function loadData() {
-      const tbody = document.getElementById('tester-tbody');
-      tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>';
-      try {
-        const res = await fetch(`${API_URL}?_t=${Date.now()}`);
-        if (!res.ok) throw new Error(`获取数据失败: ${res.status}`);
-        const json = await res.json();
-        let serverData = Array.isArray(json.record) ? json.record : [];
-        
-        serverData.forEach(item => {
-          if (!item.id) {
-            item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
-          }
-        });
-
-        waferData = serverData;
-        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
-        renderTable();
-      } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; color:red;">加载失败: ${e.message}</td></tr>`;
-      }
-    }
-
-    function handleSearch() {
-      currentSearch = document.getElementById('searchInput').value.toLowerCase().trim();
-      renderTable();
-    }
-
-    function clearSearch() {
-      document.getElementById('searchInput').value = '';
-      currentSearch = '';
-      renderTable();
-    }
-
-    function copyTextToClipboard(encodedText, event) {
-      event.stopPropagation(); 
-      const text = decodeURIComponent(encodedText);
-      navigator.clipboard.writeText(text).then(() => {
-        showMsg('路径已复制到剪贴板', 'success');
-      }).catch(err => {
-        alert('复制失败，请手动选中复制');
-      });
-    }
-
-    function toggleGroup(groupKey) {
-      if (expandedGroups.has(groupKey)) {
-        expandedGroups.delete(groupKey);
-      } else {
-        expandedGroups.add(groupKey);
-      }
-      renderTable(); 
-    }
-
-    // 辅助函数：格式化报告链接/路径（用于汇总行显示测试报告）
-    function formatReportSummary(text) {
-      if (!text || text.trim() === '') return '-';
-      let cleanText = text.trim();
-      if (cleanText.startsWith('http://') || cleanText.startsWith('https://')) {
-        return `<a href="${cleanText}" target="_blank" class="link-btn" style="padding:2px 6px; font-size:11px;" title="${cleanText}">📄 查看</a>`;
-      }
-      if (cleanText.startsWith('\\') || cleanText.match(/^[a-zA-Z]:\\/)) {
-        if (cleanText.startsWith('\\') && !cleanText.startsWith('\\\\')) cleanText = '\\' + cleanText; 
-        const safeEncodedText = encodeURIComponent(cleanText);
-        return `<div class="path-btn" style="max-width:120px; padding:2px 6px; font-size:11px;" title="点击复制路径：${cleanText}" onclick="copyTextToClipboard('${safeEncodedText}', event)">💻 ${cleanText}</div>`;
-      }
-      return `<div class="report-text" style="font-size:11px;" title="${cleanText}">${cleanText}</div>`;
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById('tester-tbody');
-      if (!waferData || waferData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
-        return;
-      }
-
-      let dataToRender = waferData;
-      if (currentSearch) {
-        dataToRender = waferData.filter(item => {
-          const matchMask = (item.mask || '').toLowerCase().includes(currentSearch);
-          const matchLot = (item.lot || '').toLowerCase().includes(currentSearch);
-          const matchWafer = (item.wafer || '').toLowerCase().includes(currentSearch);
-          const matchRemarks = (item.remarks || '').toLowerCase().includes(currentSearch);
-          const matchTestReq = (item.testReq || '').toLowerCase().includes(currentSearch);
-          const matchTester = (item.testerName || '').toLowerCase().includes(currentSearch);
-          const matchPie = (item.pieName || '').toLowerCase().includes(currentSearch);
-          const matchNotes = (item.testNotes || '').toLowerCase().includes(currentSearch);
-          return matchMask || matchLot || matchWafer || matchRemarks || matchTestReq || matchTester || matchPie || matchNotes;
-        });
-      }
-
-      if (dataToRender.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">没有找到匹配的记录</td></tr>';
-        return;
-      }
-
-      const groups = {};
-      dataToRender.forEach(item => {
-        const key = `${item.mask}_${item.lot}`;
-        if (!groups[key]) {
-          groups[key] = [];
-        }
-        groups[key].push(item);
-      });
-
-      let html = '';
-      
-      Object.keys(groups).forEach(key => {
-        const items = groups[key];
-        const firstItem = items[0];
-        const isExpanded = expandedGroups.has(key) || currentSearch !== '';
-
-        let statusCount = { '完成': 0, '测试中': 0, '待测试': 0, 'Hold': 0, '异常': 0 };
-        let hasUrgent = false;
-        let earliestExpected = '-';
-
-        items.forEach(it => {
-          if (it.urgency === '加急') hasUrgent = true;
-          if (it.expectedDate) {
-            if (earliestExpected === '-' || it.expectedDate < earliestExpected) {
-              earliestExpected = it.expectedDate;
-            }
-          }
-
-          if (['完成', '报告PPT', '无需测试'].includes(it.status)) statusCount['完成']++;
-          else if (it.status === '测试中' || it.status === '待分析') statusCount['测试中']++;
-          else if (it.status === 'Hold') statusCount['Hold']++;
-          else if (it.status === '测试异常') statusCount['异常']++;
-          else statusCount['待测试']++;
-        });
-
-        let statusHtml = '';
-        if (statusCount['完成'] > 0) statusHtml += `<span style="color:#389e0d; font-weight:bold; margin-right:4px;">完成:${statusCount['完成']}</span>`;
-        if (statusCount['测试中'] > 0) statusHtml += `<span style="color:#1677ff; font-weight:bold; margin-right:4px;">测试中:${statusCount['测试中']}</span>`;
-        if (statusCount['待测试'] > 0) statusHtml += `<span style="color:#d48806; margin-right:4px;">待测试:${statusCount['待测试']}</span>`;
-        if (statusCount['Hold'] > 0) statusHtml += `<span style="color:#c41d7f; font-weight:bold; margin-right:4px;">Hold:${statusCount['Hold']}</span>`;
-        if (statusCount['异常'] > 0) statusHtml += `<span style="color:#cf1322; font-weight:bold; margin-right:4px;">异常:${statusCount['异常']}</span>`;
-
-        const expClass = hasUrgent ? 'exp-red' : 'exp-green';
-        const expectedSummaryHtml = earliestExpected !== '-' ? `<span class="exp-badge ${expClass}">${earliestExpected}</span>` : '-';
-
-        // 🌟 关键修改：汇总行中增加 PIE负责人 和 测试报告 列显示
+    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0
