@@ -36,7 +36,8 @@
     .btn-sm { padding: 6px 12px; font-size: 12px; background: #fff; color: #1677ff; border: 1px solid #91caff; border-radius: 6px; cursor: pointer; }
     .btn-sm:hover { background: #e6f4ff; }
     .admin-locked { display: none !important; }
-    .btn-logout { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+    .btn-logout { background: #fff7e6; color: #d46b08; border: 1px solid #ffd591; }
+    .btn-logout.unlocked { background: #f6ffed; color: #237804; border-color: #b7eb8f; }
 
     .search-bar { margin-bottom: 16px; display: flex; gap: 10px; align-items: center; }
     .search-bar input { flex: 1; padding: 12px 16px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 15px; transition: border 0.2s; }
@@ -167,7 +168,7 @@
     </div>
 
     <div class="stats-bar" id="statsBar">
-      <div class="stats-item" title="管理员含归档；测试员仅在线">📦 <span id="stat-total-label">总片数</span>: <strong id="stat-total">-</strong></div>
+      <div class="stats-item" title="管理员含归档；普通模式仅在线">📦 <span id="stat-total-label">在线总片数</span>: <strong id="stat-total">-</strong></div>
       <div class="stats-item">🗂️ 总 LOT: <strong id="stat-lots">-</strong></div>
       <div class="stats-item">📅 <span id="stat-year-label">今年出片</span>: <strong id="stat-year">-</strong></div>
       <div class="stats-item">📅 在线范围: <strong id="stat-online-range">-</strong></div>
@@ -182,7 +183,7 @@
         <button class="btn-sm admin-only admin-locked" onclick="exportAllMergedExcel()">📊 导出全量Excel</button>
         <button class="btn-sm admin-only admin-locked" onclick="exportCSV()">⬇️ 导出在线CSV</button>
         <button class="btn-sm admin-only admin-locked" onclick="exportJSON()">💾 备份在线JSON</button>
-        <button class="btn-sm btn-logout" id="btn-logout" onclick="handleLoginButton()">🔐 登录</button>
+        <button class="btn-sm btn-logout" id="btn-logout" onclick="toggleAdmin()">🔐 管理</button>
       </div>
     </div>
 
@@ -229,7 +230,7 @@
       </div>
     </div>
 
-    <!-- 实验室流转看板：需登录 -->
+    <!-- 实验室流转看板：免密查看 -->
     <div id="tab-tester" class="content">
       <div class="search-bar">
         <input type="text" id="searchInput" placeholder="🔍 搜索 MASK、LOT、WAFER、存放位置、状态、负责人或备注..." oninput="handleSearch()">
@@ -248,14 +249,14 @@
             </tr>
           </thead>
           <tbody id="tester-tbody">
-            <tr><td colspan="18" style="text-align:center; color:#999;">登录后查看看板...</td></tr>
+            <tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <!-- 测试更新 -->
+  <!-- 测试更新：免密 -->
   <div class="modal" id="updateModal">
     <div class="modal-content">
       <h2>更新测试进度</h2>
@@ -285,7 +286,7 @@
     </div>
   </div>
 
-  <!-- 修改PIE信息：仅管理员 -->
+  <!-- 修改PIE信息：管理员 -->
   <div class="modal" id="pieEditModal">
     <div class="modal-content">
       <h2>修改登记信息 (PIE)</h2>
@@ -315,7 +316,7 @@
     </div>
   </div>
 
-  <!-- 按期归档：仅管理员 -->
+  <!-- 按期归档：管理员 -->
   <div class="modal" id="archiveModal">
     <div class="modal-content" style="max-width: 980px;">
       <h2>🗄️ 按期归档与容量瘦身（服务端归档库）</h2>
@@ -368,7 +369,7 @@
     </div>
   </div>
 
-  <!-- 统计：仅管理员 -->
+  <!-- 统计：管理员 -->
   <div class="modal" id="statsModal">
     <div class="modal-content" style="max-width: 920px;">
       <h2>📊 年度 / 季度 / 时间段出片统计</h2>
@@ -405,24 +406,9 @@
     </div>
   </div>
 
-  <!-- 登录弹窗 -->
-  <div class="modal" id="loginModal" style="z-index:2000;">
-    <div class="modal-content" style="max-width:420px;">
-      <h2>🔐 系统登录</h2>
-      <div id="loginTip" style="font-size:13px;color:#666;margin-bottom:12px;">
-        管理员请输入管理员口令；实验室测试人员请输入测试口令。
-      </div>
-      <input type="password" id="loginPassword" placeholder="请输入口令" style="width:100%;"
-             onkeydown="if(event.key==='Enter')doLogin()">
-      <div class="modal-footer">
-        <button class="btn-cancel" onclick="closeModal('loginModal')">取消</button>
-        <button onclick="doLogin()">登录</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const API_URL = '/api/jsonbin';
+    const ADMIN_TOKEN_KEY = 'siph_admin_token';
 
     let waferData = [];
     let serverArchive = [];
@@ -430,11 +416,11 @@
     let historyArchiveData = [];
     let historyFileNames = [];
     let selectedQuarters = new Set();
-    let currentRole = '';
-    let isAdmin = false;
     let currentSearch = '';
     let expandedGroups = new Set();
-    let pendingTab = '';
+
+    let adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+    let isAdmin = false;
 
     const fixedLocations = ["2F氮气柜", "返回fab", "FIB", "交给Owner", "寄出"];
     for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
@@ -451,6 +437,7 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
     function compactRecord(obj) {
       const out = {};
       Object.keys(obj || {}).forEach(k => {
@@ -459,10 +446,12 @@
       });
       return out;
     }
+
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     }
+
     function calcExpectedDate(shipDateInputId, urgencyInputId, targetInputId) {
       const shipDateStr = document.getElementById(shipDateInputId).value;
       const urgency = document.getElementById(urgencyInputId).value;
@@ -472,22 +461,108 @@
       document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
     }
 
-    async function apiPost(action, payload = {}) {
+    async function apiPost(action, payload = {}, adminOnly = false) {
+      const body = { action, ...payload };
+      if (adminToken) body.adminToken = adminToken;
+
       const res = await fetch(API_URL, {
         method: 'POST',
-        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, ...payload })
+        body: JSON.stringify(body)
       });
+
       let data = {};
       try { data = await res.json(); } catch {}
+
       if (!res.ok) {
         const err = new Error(data.error || `请求失败(${res.status})`);
         err.status = res.status;
         err.data = data;
+        if (adminOnly && (res.status === 403 || res.status === 401)) {
+          clearAdminLocal();
+        }
         throw err;
       }
       return data;
+    }
+
+    function clearAdminLocal() {
+      adminToken = '';
+      isAdmin = false;
+      serverArchive = [];
+      serverArchiveWarning = '';
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      applyAdminUI();
+    }
+
+    async function toggleAdmin() {
+      if (isAdmin) {
+        clearAdminLocal();
+        renderTable();
+        updateStatsBar();
+        showMsg('已退出管理员模式', 'success');
+        return;
+      }
+
+      const pw = prompt('请输入管理员口令（仅归档/统计/删除/改PIE等管理操作需要）');
+      if (!pw) return;
+
+      try {
+        const j = await apiPost('admin_login', { password: pw });
+        adminToken = j.token;
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+        isAdmin = true;
+        applyAdminUI();
+        await loadArchiveFromServer();
+        renderTable();
+        updateStatsBar();
+        showMsg('管理员模式已解锁（4 小时内有效）', 'success');
+      } catch (e) {
+        alert(e.message || '管理员口令错误');
+      }
+    }
+
+    async function verifyAdminTokenOnLoad() {
+      if (!adminToken) {
+        isAdmin = false;
+        applyAdminUI();
+        return;
+      }
+      try {
+        const j = await apiPost('admin_check', {});
+        isAdmin = !!j.isAdmin;
+        if (!isAdmin) {
+          adminToken = '';
+          sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        }
+      } catch {
+        isAdmin = false;
+        adminToken = '';
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      }
+      applyAdminUI();
+      if (isAdmin) {
+        await loadArchiveFromServer();
+        renderTable();
+        updateStatsBar();
+      }
+    }
+
+    function applyAdminUI() {
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('admin-locked', !isAdmin);
+      });
+
+      const btn = document.getElementById('btn-logout');
+      if (btn) {
+        btn.textContent = isAdmin ? '🔓 退出管理' : '🔐 管理';
+        btn.classList.toggle('unlocked', isAdmin);
+      }
+
+      const totalLabel = document.getElementById('stat-total-label');
+      const yearLabel = document.getElementById('stat-year-label');
+      if (totalLabel) totalLabel.textContent = isAdmin ? '总片数(含归档)' : '在线总片数';
+      if (yearLabel) yearLabel.textContent = isAdmin ? '今年出片(含归档)' : '今年出片';
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -508,113 +583,12 @@
       document.getElementById('pie-shipDate').valueAsDate = new Date();
       calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate');
 
-      checkAuth();
+      applyAdminUI();
+      loadData();
+      verifyAdminTokenOnLoad();
     });
 
-    async function checkAuth() {
-      try {
-        const res = await fetch(`${API_URL}?action=me&_t=${Date.now()}`, { credentials: 'same-origin' });
-        const j = await res.json();
-        currentRole = j.role || '';
-        isAdmin = !!j.isAdmin;
-        applyRoleUI();
-        if (currentRole) {
-          await loadData();
-          if (isAdmin) {
-            await loadArchiveFromServer();
-            renderTable();
-            updateStatsBar();
-          }
-        }
-      } catch (e) {
-        console.warn('checkAuth失败:', e);
-      }
-    }
-
-    function applyRoleUI() {
-      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('admin-locked', !isAdmin));
-
-      const totalLabel = document.getElementById('stat-total-label');
-      const yearLabel = document.getElementById('stat-year-label');
-      if (totalLabel) totalLabel.textContent = isAdmin ? '总片数(含归档)' : '在线总片数';
-      if (yearLabel) yearLabel.textContent = isAdmin ? '今年出片(含归档)' : '今年出片(在线)';
-
-      const btnLogout = document.getElementById('btn-logout');
-      if (btnLogout) {
-        if (currentRole === 'admin') btnLogout.textContent = '👑 管理员 · 退出';
-        else if (currentRole === 'tester') btnLogout.textContent = '🔬 测试员 · 退出';
-        else btnLogout.textContent = '🔐 登录';
-      }
-
-      if (!currentRole) {
-        document.getElementById('tester-tbody').innerHTML =
-          '<tr><td colspan="18" style="text-align:center;color:#999;">登录后查看看板</td></tr>';
-        ['stat-total','stat-lots','stat-year','stat-online-range','stat-size','stat-pct'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = '-';
-        });
-        const fill = document.getElementById('storageFill');
-        if (fill) fill.style.width = '0%';
-      }
-    }
-
-    function handleLoginButton() {
-      if (currentRole) doLogout();
-      else {
-        pendingTab = '';
-        showLoginModal();
-      }
-    }
-
-    function showLoginModal(tip = '') {
-      const tipEl = document.getElementById('loginTip');
-      if (tipEl) tipEl.textContent = tip || '管理员请输入管理员口令；实验室测试人员请输入测试口令。';
-      document.getElementById('loginPassword').value = '';
-      document.getElementById('loginModal').style.display = 'flex';
-    }
-
-    async function doLogin() {
-      const pw = document.getElementById('loginPassword').value;
-      if (!pw) return;
-      try {
-        const r = await apiPost('login', { password: pw });
-        document.getElementById('loginPassword').value = '';
-        document.getElementById('loginModal').style.display = 'none';
-        currentRole = r.role || '';
-        isAdmin = !!r.isAdmin;
-        applyRoleUI();
-        await loadData();
-        if (isAdmin) await loadArchiveFromServer();
-        if (pendingTab) {
-          const t = pendingTab;
-          pendingTab = '';
-          switchTab(t);
-        }
-        showMsg(`登录成功：${isAdmin ? '管理员' : '测试员'}`, 'success');
-      } catch (e) {
-        alert(e.message || '登录失败');
-      }
-    }
-
-    async function doLogout() {
-      await apiPost('logout').catch(() => {});
-      currentRole = '';
-      isAdmin = false;
-      waferData = [];
-      serverArchive = [];
-      currentSearch = '';
-      const searchEl = document.getElementById('searchInput');
-      if (searchEl) searchEl.value = '';
-      applyRoleUI();
-      switchTab('pie');
-    }
-
     function switchTab(tabName) {
-      if (tabName === 'tester' && !currentRole) {
-        pendingTab = 'tester';
-        showLoginModal('查看实验室流转看板需要登录');
-        return;
-      }
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
       const tabEl = document.querySelector(`.tab[data-target="${tabName}"]`);
@@ -632,18 +606,10 @@
     }
 
     async function loadData() {
-      if (!currentRole) return;
       const tbody = document.getElementById('tester-tbody');
       tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>';
       try {
-        const res = await fetch(`${API_URL}?_t=${Date.now()}`, { credentials: 'same-origin' });
-        if (res.status === 401) {
-          currentRole = '';
-          isAdmin = false;
-          applyRoleUI();
-          tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">请先登录</td></tr>';
-          return;
-        }
+        const res = await fetch(`${API_URL}?_t=${Date.now()}`);
         if (!res.ok) throw new Error(`获取数据失败: ${res.status}`);
         const json = await res.json();
         const serverData = Array.isArray(json.record) ? json.record : [];
@@ -662,7 +628,7 @@
     async function loadArchiveFromServer() {
       if (!isAdmin) return;
       try {
-        const j = await apiPost('archive_list');
+        const j = await apiPost('archive_list', {}, true);
         serverArchive = Array.isArray(j.record) ? j.record : [];
         serverArchiveWarning = j.warning || '';
       } catch (e) {
@@ -756,7 +722,6 @@
     }
 
     function renderTable() {
-      if (!currentRole) return;
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
         tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
@@ -995,7 +960,6 @@
     }
 
     function updateStatsBar() {
-      if (!currentRole) return;
       const mergedAll = isAdmin ? getMergedStatsData() : waferData;
       const total = mergedAll.length;
       const lotSet = new Set(mergedAll.map(i => `${i.mask || ''}_${i.lot || ''}`));
@@ -1149,7 +1113,7 @@
     async function exportAllMergedExcel() {
       if (!isAdmin) return;
       try {
-        const j = await apiPost('export_all');
+        const j = await apiPost('export_all', {}, true);
         exportExcelFromRecords(j.record || [], '晶圆全量_在线+归档');
       } catch (e) {
         alert('导出失败：' + e.message);
@@ -1189,7 +1153,7 @@
 
     /* ================= 归档中心 ================= */
     async function openArchiveModal() {
-      if (!isAdmin) return alert('需要管理员权限');
+      if (!isAdmin) return alert('请先点击顶部“🔐 管理”输入管理员口令');
       await loadArchiveFromServer();
       renderArchiveModal();
       document.getElementById('archiveModal').style.display = 'flex';
@@ -1364,7 +1328,7 @@
     }
 
     async function handleArchivePoolImport(event) {
-      if (!isAdmin) return;
+      if (!isAdmin) return alert('需要管理员权限');
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
       try {
@@ -1373,7 +1337,7 @@
           const content = await file.text();
           all.push(...parseBackupFileContent(file.name, content));
         }
-        const j = await apiPost('archive_import', { records: all });
+        const j = await apiPost('archive_import', { records: all }, true);
         event.target.value = '';
         await loadArchiveFromServer();
         renderArchiveModal();
@@ -1385,10 +1349,10 @@
     }
 
     async function mergeSelectedQuartersToPool() {
-      if (!isAdmin) return;
+      if (!isAdmin) return alert('需要管理员权限');
       if (!selectedQuarters.size) return alert('请先勾选季度');
       try {
-        const j = await apiPost('archive_merge_quarters', { quarters: Array.from(selectedQuarters) });
+        const j = await apiPost('archive_merge_quarters', { quarters: Array.from(selectedQuarters) }, true);
         await loadArchiveFromServer();
         renderArchiveModal();
         updateStatsBar();
@@ -1399,13 +1363,13 @@
     }
 
     async function cleanSelectedQuartersFromCloud() {
-      if (!isAdmin) return;
+      if (!isAdmin) return alert('需要管理员权限');
       if (!selectedQuarters.size) return alert('请先勾选季度');
       const targets = waferData.filter(it => selectedQuarters.has(getQuarterKey(it.shipDate)));
       const targetKb = (new TextEncoder().encode(JSON.stringify(targets)).length / 1024).toFixed(1);
       if (!confirm(`确定从云端清理 ${selectedQuarters.size} 个季度共 ${targets.length} 条（约 ${targetKb} KB）？\n\n后端会先归档并校验；若包含未完成/Hold 会拒绝清理。`)) return;
       try {
-        const j = await apiPost('archive_clean_quarters', { quarters: Array.from(selectedQuarters) });
+        const j = await apiPost('archive_clean_quarters', { quarters: Array.from(selectedQuarters) }, true);
         await loadArchiveFromServer();
         await loadData();
         renderArchiveModal();
@@ -1422,7 +1386,7 @@
 
     /* ================= 统计 ================= */
     async function openStatsModal() {
-      if (!isAdmin) return alert('需要管理员权限');
+      if (!isAdmin) return alert('请先点击顶部“🔐 管理”输入管理员口令');
       await loadArchiveFromServer();
       updateHistoryStatus();
       const modeEl = document.getElementById('statsRangeMode');
@@ -1583,9 +1547,8 @@
       body.innerHTML = html;
     }
 
-    /* ================= 业务操作 ================= */
+    /* ================= 免密测试更新 ================= */
     async function submitUpdate() {
-      if (!currentRole) return alert('请先登录');
       try {
         const recordId = document.getElementById('upd-record-id').value;
         if (!recordId) return alert("缺少唯一ID");
@@ -1607,6 +1570,48 @@
         alert('更新失败：' + err.message);
         if (err.status === 404) await loadData();
       }
+    }
+
+    function openUpdateModal(index) {
+      const item = waferData[index];
+      document.getElementById('upd-record-id').value = item.id;
+      document.getElementById('upd-testerName').value = item.testerName || '';
+      document.getElementById('upd-status').value = item.status || '待测试';
+      document.getElementById('upd-isCut').value = item.isCut || '';
+      document.getElementById('upd-startDate').value = item.testStartDate || '';
+      document.getElementById('upd-endDate').value = item.testEndDate || '';
+      document.getElementById('upd-testerReport').value = item.testerReport || '';
+      const locSelect = document.getElementById('upd-location');
+      Array.from(locSelect.options).forEach(opt => {
+        if (opt.value !== "" && !fixedLocations.includes(opt.value)) opt.remove();
+      });
+      if (item.location && !Array.from(locSelect.options).some(opt => opt.value === item.location)) {
+        const newOpt = document.createElement('option');
+        newOpt.value = item.location;
+        newOpt.textContent = item.location + " (历史)";
+        locSelect.appendChild(newOpt);
+      }
+      locSelect.value = item.location || '';
+      document.getElementById('upd-notes').value = item.testNotes || '';
+      document.getElementById('updateModal').style.display = 'flex';
+    }
+
+    /* ================= 管理员：改PIE信息 ================= */
+    function openPieEditModal(index) {
+      if (!isAdmin) return alert('需要管理员权限');
+      const item = waferData[index];
+      document.getElementById('edit-pie-record-id').value = item.id;
+      document.getElementById('edit-pie-mask').value = item.mask || '';
+      document.getElementById('edit-pie-lot').value = item.lot || '';
+      document.getElementById('edit-pie-wafer').value = item.wafer || '';
+      document.getElementById('edit-pie-shipDate').value = item.shipDate || '';
+      document.getElementById('edit-pie-name').value = item.pieName || '';
+      document.getElementById('edit-pie-remarks').value = item.remarks || '';
+      document.getElementById('edit-pie-testReq').value = item.testReq || '';
+      document.getElementById('edit-pie-report').value = item.pieReport || '';
+      document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
+      document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
+      document.getElementById('pieEditModal').style.display = 'flex';
     }
 
     async function submitPieEdit() {
@@ -1656,7 +1661,7 @@
         }
 
         if (btn) { btn.innerText = '保存中...'; btn.disabled = true; }
-        await apiPost('edit_wafer', { recordId, recordsToAdd });
+        await apiPost('edit_wafer', { recordId, recordsToAdd }, true);
         closeModal('pieEditModal');
         showMsg('修改成功，原记录已自动归档', 'success');
         await loadArchiveFromServer();
@@ -1675,7 +1680,7 @@
       const confirmMsg = `⚠️ 确定删除这条记录吗？\n\nMASK: ${item.mask}\nLOT: ${item.lot}\nWAFER: ${item.wafer}\n\n后端会先把原记录写入服务端归档并校验，成功后才删除在线记录。`;
       if (!confirm(confirmMsg)) return;
       try {
-        await apiPost('delete', { recordId: item.id });
+        await apiPost('delete', { recordId: item.id }, true);
         showMsg('已删除，原记录已备份到服务端归档', 'success');
         await loadArchiveFromServer();
         await loadData();
@@ -1684,48 +1689,7 @@
       }
     }
 
-    function openUpdateModal(index) {
-      if (!currentRole) return alert('请先登录');
-      const item = waferData[index];
-      document.getElementById('upd-record-id').value = item.id;
-      document.getElementById('upd-testerName').value = item.testerName || '';
-      document.getElementById('upd-status').value = item.status || '待测试';
-      document.getElementById('upd-isCut').value = item.isCut || '';
-      document.getElementById('upd-startDate').value = item.testStartDate || '';
-      document.getElementById('upd-endDate').value = item.testEndDate || '';
-      document.getElementById('upd-testerReport').value = item.testerReport || '';
-      const locSelect = document.getElementById('upd-location');
-      Array.from(locSelect.options).forEach(opt => {
-        if (opt.value !== "" && !fixedLocations.includes(opt.value)) opt.remove();
-      });
-      if (item.location && !Array.from(locSelect.options).some(opt => opt.value === item.location)) {
-        const newOpt = document.createElement('option');
-        newOpt.value = item.location;
-        newOpt.textContent = item.location + " (历史)";
-        locSelect.appendChild(newOpt);
-      }
-      locSelect.value = item.location || '';
-      document.getElementById('upd-notes').value = item.testNotes || '';
-      document.getElementById('updateModal').style.display = 'flex';
-    }
-
-    function openPieEditModal(index) {
-      if (!isAdmin) return alert('需要管理员权限');
-      const item = waferData[index];
-      document.getElementById('edit-pie-record-id').value = item.id;
-      document.getElementById('edit-pie-mask').value = item.mask || '';
-      document.getElementById('edit-pie-lot').value = item.lot || '';
-      document.getElementById('edit-pie-wafer').value = item.wafer || '';
-      document.getElementById('edit-pie-shipDate').value = item.shipDate || '';
-      document.getElementById('edit-pie-name').value = item.pieName || '';
-      document.getElementById('edit-pie-remarks').value = item.remarks || '';
-      document.getElementById('edit-pie-testReq').value = item.testReq || '';
-      document.getElementById('edit-pie-report').value = item.pieReport || '';
-      document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
-      document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
-      document.getElementById('pieEditModal').style.display = 'flex';
-    }
-
+    /* ================= 免密 PIE 出货登记 ================= */
     async function submitPIE() {
       try {
         const rawWaferInput = document.getElementById('pie-wafer').value.trim();
@@ -1753,10 +1717,8 @@
         const j = await apiPost('pie_add', { recordsToAdd });
         showMsg(`提交成功，已录入 ${j.added} 片`, 'success');
         ['pie-mask','pie-lot','pie-wafer','pie-remarks','pie-testReq','pie-report'].forEach(id => document.getElementById(id).value = '');
-        if (currentRole) {
-          expandedGroups.add(`${baseRecord.mask}_${baseRecord.lot}`);
-          await loadData();
-        }
+        expandedGroups.add(`${baseRecord.mask}_${baseRecord.lot}`);
+        await loadData();
       } catch (err) {
         alert('登记失败：' + err.message);
       }
@@ -1766,6 +1728,7 @@
       document.getElementById(modalId).style.display = 'none';
     }
 
+    /* ================= 管理员：批量导入在线 ================= */
     async function handleBatchImport(event) {
       if (!isAdmin) return alert('需要管理员权限');
       const file = event.target.files[0];
@@ -1782,7 +1745,7 @@
             newItems.push(compactRecord({ ...n, id: n.id || (Date.now().toString() + Math.random().toString(36).substring(2, 6)) }));
           });
         });
-        await apiPost('add', { recordsToAdd: newItems });
+        await apiPost('add', { recordsToAdd: newItems }, true);
         statusEl.textContent = `🎉 导入成功！已提交 ${newItems.length} 条记录。`;
         statusEl.style.color = 'green';
         await loadData();
