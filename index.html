@@ -27,7 +27,7 @@
     .stats-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #f9fbfd; border: 1px solid #e6f0ff; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #333; }
     .stats-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .stats-item strong { color: #0958d9; font-size: 14px; }
-    .storage-wrap { flex: 1; min-width: 260px; }
+    .storage-wrap { flex: 1; min-width: 260px; display: flex; align-items: center; gap: 6px; }
     .storage-meter { width: 120px; height: 8px; background: #e8e8e8; border-radius: 4px; overflow: hidden; }
     .storage-fill { height: 100%; width: 0; transition: width 0.3s; }
     .storage-fill.ok { background: #52c41a; }
@@ -48,29 +48,29 @@
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
 
-    /* 新列宽（测试情况提到测试报告后） */
-    th:nth-child(1) { width: 130px; }  /* 出片时间 */
-    th:nth-child(2) { width: 140px; }  /* MASK */
-    th:nth-child(3) { width: 125px; }  /* LOT */
-    th:nth-child(4) { width: 105px; }  /* WAFER */
-    th:nth-child(5) { width: 95px; }   /* PIE负责人 */
-    th:nth-child(6) { width: 150px; }  /* 测试报告 */
-    th:nth-child(7) { width: 210px; }  /* 测试情况（提前并加宽） */
-    th:nth-child(8) { width: 120px; }  /* 晶圆状态 */
-    th:nth-child(9) { width: 140px; }  /* remarks */
-    th:nth-child(10) { width: 140px; } /* 测试内容 */
-    th:nth-child(11) { width: 115px; } /* 预期完成 */
-    th:nth-child(12) { width: 150px; } /* LOT报告 */
-    th:nth-child(13) { width: 105px; } /* 测试时间 */
-    th:nth-child(14) { width: 95px; }  /* 测试负责人 */
-    th:nth-child(15) { width: 75px; }  /* 是否划片 */
-    th:nth-child(16) { width: 105px; } /* 存放位置 */
-    th:nth-child(17) { width: 105px; } /* 完成时间 */
-    th:nth-child(18) { width: 155px; } /* 操作 */
+    /* 列宽（测试情况在测试报告后） */
+    th:nth-child(1) { width: 130px; }
+    th:nth-child(2) { width: 140px; }
+    th:nth-child(3) { width: 125px; }
+    th:nth-child(4) { width: 105px; }
+    th:nth-child(5) { width: 95px; }
+    th:nth-child(6) { width: 150px; }
+    th:nth-child(7) { width: 220px; }
+    th:nth-child(8) { width: 120px; }
+    th:nth-child(9) { width: 140px; }
+    th:nth-child(10) { width: 140px; }
+    th:nth-child(11) { width: 115px; }
+    th:nth-child(12) { width: 150px; }
+    th:nth-child(13) { width: 105px; }
+    th:nth-child(14) { width: 95px; }
+    th:nth-child(15) { width: 75px; }
+    th:nth-child(16) { width: 105px; }
+    th:nth-child(17) { width: 105px; }
+    th:nth-child(18) { width: 155px; }
 
     .group-header { background-color: #f9fbfd; cursor: pointer; transition: background 0.2s; border-left: 4px solid #1677ff; }
     .group-header:hover { background-color: #e6f4ff; }
-    .group-header td { padding: 16px 10px; }
+    .group-header td { padding: 14px 10px; }
     .group-icon { display: inline-block; transition: transform 0.2s; margin-right: 8px; color: #1677ff; font-weight: bold; }
     .group-icon.expanded { transform: rotate(90deg); }
     .group-badge { background: #e6f4ff; border: 1px solid #91caff; padding: 2px 8px; border-radius: 12px; font-size: 12px; color: #0958d9; white-space: nowrap; }
@@ -82,7 +82,7 @@
     .ship-date { color: #0958d9; font-weight: 600; background: #e6f4ff; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; }
 
     /* 可复制单元格 */
-    .copy-wrap { display: flex; align-items: center; gap: 6px; cursor: text; user-select: text; }
+    .copy-wrap { display: inline-flex; align-items: center; gap: 6px; cursor: text; user-select: text; }
     .copy-wrap strong, .copy-wrap .copy-text { user-select: text; }
     .mini-copy-btn { padding: 2px 5px; font-size: 11px; background: #f0f5ff; color: #1677ff; border: 1px solid #adc6ff; border-radius: 4px; cursor: pointer; line-height: 1.2; flex-shrink: 0; }
     .mini-copy-btn:hover { background: #1677ff; color: #fff; }
@@ -106,8 +106,33 @@
     .exp-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
     .exp-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
 
-    .test-notes-box { background-color: #fafafa; border-left: 3px solid #fa8c16; padding: 6px 8px; border-radius: 4px; font-size: 12px; color: #333; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
-    .test-notes-box.empty { border-left-color: #d9d9d9; color: #999; }
+    /* 测试情况颜色块（修复高度/居中） */
+    .test-notes-box {
+      background-color: #fafafa;
+      border-left: 3px solid #1677ff;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #333;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: block;
+      max-height: 5.8em;
+      overflow: hidden;
+      text-align: left;
+      vertical-align: top;
+    }
+    .test-notes-box.notes-normal { background: #f6ffed; border-left-color: #52c41a; color: #237804; }
+    .test-notes-box.notes-error { background: #fff1f0; border-left-color: #cf1322; color: #a8071a; font-weight: 600; }
+    .test-notes-box.notes-hold { background: #fff0f6; border-left-color: #eb2f96; color: #c41d7f; font-weight: 600; }
+    .test-notes-box.notes-pending { background: #fffbe6; border-left-color: #faad14; color: #ad6800; }
+    .test-notes-box.notes-default { background: #e6f4ff; border-left-color: #1677ff; color: #0958d9; }
+    .test-notes-box.notes-empty { background: #fafafa; border-left-color: #d9d9d9; color: #999; font-weight: normal; }
+
+    .notes-summary-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .notes-summary-list .test-notes-box { width: 100%; }
+
     .note-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #888; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 
@@ -132,6 +157,9 @@
     .stat-table th, .stat-table td { border: 1px solid #e8e8e8; padding: 8px 10px; text-align: left; }
     .stat-table th { background: #fafafa; }
     .stat-summary { display: flex; gap: 16px; flex-wrap: wrap; background: #f0f5ff; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 10px; }
+    .history-box { background: #fafafa; border: 1px dashed #d9d9d9; border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 13px; }
+    .history-box .history-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .history-tag { background: #e6f4ff; color: #0958d9; border: 1px solid #91caff; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -312,13 +340,24 @@
     </div>
   </div>
 
-  <!-- 弹窗3：年度/月度统计 -->
+  <!-- 弹窗3：年度/月度统计（支持历史备份合并） -->
   <div class="modal" id="statsModal">
-    <div class="modal-content" style="max-width: 820px;">
+    <div class="modal-content" style="max-width: 880px;">
       <h2>📊 年度 / 月度出片统计</h2>
+
+      <div class="history-box">
+        <div><strong>🧩 合并历史备份统计</strong>（本地读取，不上传云端、不修改在线数据）</div>
+        <div style="color:#666; margin-top:4px;">可多选之前导出的 JSON / CSV 备份文件（如 6 月前归档），自动与当前在线数据去重合并。</div>
+        <div class="history-actions">
+          <input type="file" id="historyFiles" accept=".json,.csv" multiple onchange="handleHistoryImport(event)" style="font-size:12px;">
+          <button class="btn-sm" onclick="clearHistoryArchive()">清空历史备份</button>
+          <span id="historyStatus" class="history-tag" style="display:none;"></span>
+        </div>
+      </div>
+
       <div id="statsModalBody"></div>
       <div class="modal-footer">
-        <button onclick="exportCSV()">导出明细 CSV</button>
+        <button onclick="exportCSV()">导出当前明细 CSV</button>
         <button class="btn-cancel" onclick="closeModal('statsModal')">关闭</button>
       </div>
     </div>
@@ -330,6 +369,10 @@
     let waferData = [];
     let currentSearch = '';
     let expandedGroups = new Set();
+
+    // 历史备份合并统计（仅内存，不写回云端）
+    let historyArchiveData = [];
+    let historyFileNames = [];
 
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB", "交给Owner", "寄出"
@@ -349,7 +392,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 剔除空字段，节省 JSONBin 体积
     function compactRecord(obj) {
       const out = {};
       Object.keys(obj).forEach(k => {
@@ -365,11 +407,8 @@
       if (!shipDateStr) return;
 
       const d = new Date(shipDateStr);
-      if (urgency === '加急') {
-        d.setDate(d.getDate() + 7);
-      } else {
-        d.setDate(d.getDate() + 14);
-      }
+      if (urgency === '加急') d.setDate(d.getDate() + 7);
+      else d.setDate(d.getDate() + 14);
       document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
     }
 
@@ -477,15 +516,11 @@
     }
 
     function toggleGroup(groupKey) {
-      // 如果用户正在拖选文本，不触发展开/折叠
       const sel = window.getSelection ? window.getSelection().toString() : '';
       if (sel && sel.trim().length > 0) return;
 
-      if (expandedGroups.has(groupKey)) {
-        expandedGroups.delete(groupKey);
-      } else {
-        expandedGroups.add(groupKey);
-      }
+      if (expandedGroups.has(groupKey)) expandedGroups.delete(groupKey);
+      else expandedGroups.add(groupKey);
       renderTable();
     }
 
@@ -502,6 +537,61 @@
         return `<div class="path-btn" title="点击复制路径：${esc(cleanText)}" onclick="copyTextToClipboard('${safeEncodedText}', event, '路径')">💻 ${esc(cleanText)}</div>`;
       }
       return `<div class="report-text" title="${safeText}">${safeText}</div>`;
+    }
+
+    /* ================= 测试情况分色逻辑 ================= */
+    function classifyTestNote(text) {
+      const t = (text || '').trim();
+      if (!t) return 'notes-empty';
+
+      // 异常优先（即使同时出现正常/异常，也按异常突出）
+      if (/(异常|失败|错误|NG|不良|报废|失效|裂|破|坏|问题|报警|Fail|Error|Fail)/i.test(t)) {
+        return 'notes-error';
+      }
+      if (/(hold|暂停|待定|搁置|阻塞)/i.test(t)) {
+        return 'notes-hold';
+      }
+      if (/(待测试|待分析|未测|排队|等待)/i.test(t)) {
+        return 'notes-pending';
+      }
+      if (/(正常|OK|通过|良|完成|顺利|无异常|正常项|Pass)/i.test(t)) {
+        return 'notes-normal';
+      }
+      return 'notes-default';
+    }
+
+    function renderTestNoteBox(text) {
+      const raw = (text || '').trim();
+      if (!raw) {
+        return `<div class="test-notes-box notes-empty">-</div>`;
+      }
+      const cls = classifyTestNote(raw);
+      return `<div class="test-notes-box ${cls}" title="${esc(raw)}">${esc(raw)}</div>`;
+    }
+
+    function renderSummaryTestNotes(items) {
+      const noteSet = new Set();
+      items.forEach(it => {
+        const n = (it.testNotes || '').trim();
+        if (n) noteSet.add(n);
+      });
+      const notes = Array.from(noteSet);
+      if (!notes.length) {
+        return `<div class="test-notes-box notes-empty">-</div>`;
+      }
+
+      // 汇总行按每条备注分别着色，最多直接展示 4 条，多余折叠提示
+      const maxShow = 4;
+      const shown = notes.slice(0, maxShow);
+      let html = '<div class="notes-summary-list">';
+      shown.forEach(n => {
+        html += renderTestNoteBox(n);
+      });
+      if (notes.length > maxShow) {
+        html += `<div class="test-notes-box notes-default" title="${esc(notes.slice(maxShow).join(' | '))}">+${notes.length - maxShow} 条其他情况</div>`;
+      }
+      html += '</div>';
+      return html;
     }
 
     function renderTable() {
@@ -578,19 +668,11 @@
 
         const pieNameSummary = esc(firstItem.pieName || '-');
         const testerReportSummary = formatReport(firstItem.testerReport);
-
-        // 汇总测试情况（去重合并）
-        const noteSet = new Set();
-        items.forEach(it => {
-          const n = (it.testNotes || '').trim();
-          if (n) noteSet.add(n);
-        });
-        const summaryNotes = Array.from(noteSet).join(' | ');
+        const summaryNotesHtml = renderSummaryTestNotes(items);
 
         const maskEncoded = encodeURIComponent(firstItem.mask || '');
         const lotEncoded = encodeURIComponent(firstItem.lot || '');
 
-        // 汇总行（新顺序：测试情况紧跟在测试报告后）
         html += `
           <tr class="group-header" onclick="toggleGroup('${esc(key)}')">
             <td style="padding-left: 20px;">
@@ -613,11 +695,7 @@
             <td><span class="group-badge">共 ${items.length} 片</span></td>
             <td>${pieNameSummary}</td>
             <td>${testerReportSummary}</td>
-            <td>
-              <div class="test-notes-box ${summaryNotes ? '' : 'empty'}" title="${esc(summaryNotes || '')}">
-                ${summaryNotes ? esc(summaryNotes) : '-'}
-              </div>
-            </td>
+            <td>${summaryNotesHtml}</td>
             <td>${statusHtml}</td>
             <td><div class="note-text" title="${esc(firstItem.remarks || '')}">${esc(firstItem.remarks || '-')}</div></td>
             <td><div class="note-text" title="${esc(firstItem.testReq || '')}">${esc(firstItem.testReq || '-')}</div></td>
@@ -648,7 +726,6 @@
             expectedHtml = `<span class="exp-badge ${expClass}">${esc(item.expectedDate)}</span>`;
           }
 
-          // 子行（与表头严格一致）
           html += `
             <tr class="child-row ${isExpanded ? 'show' : ''}">
               <td></td>
@@ -659,11 +736,7 @@
               </td>
               <td>${esc(item.pieName || '-')}</td>
               <td>${formatReport(item.testerReport)}</td>
-              <td>
-                <div class="test-notes-box ${item.testNotes ? '' : 'empty'}" title="${esc(item.testNotes || '')}">
-                  ${item.testNotes ? esc(item.testNotes) : '-'}
-                </div>
-              </td>
+              <td>${renderTestNoteBox(item.testNotes)}</td>
               <td><span class="badge ${badgeClass}">${esc(item.status || '待测试')}</span></td>
               <td><div class="note-text" title="${esc(item.remarks || '')}">${esc(item.remarks || '-')}</div></td>
               <td><div class="note-text" title="${esc(item.testReq || '')}">${esc(item.testReq || '-')}</div></td>
@@ -716,24 +789,197 @@
       else sizeEl.style.color = '#0958d9';
     }
 
-    function openStatsModal() {
+    /* ================= 历史备份读取与合并去重 ================= */
+    function normalizeRecord(raw) {
+      const it = { ...raw };
+      // 兼容 CSV 中文字段映射
+      return {
+        id: (it.id || '').toString().trim(),
+        shipDate: (it.shipDate || it['出片时间'] || '').toString().trim(),
+        mask: (it.mask || it['MASK'] || '').toString().trim(),
+        lot: (it.lot || it['LOT'] || '').toString().trim(),
+        wafer: (it.wafer || it['WAFER'] || '').toString().trim(),
+        pieName: (it.pieName || it['PIE负责人'] || '').toString().trim(),
+        testerReport: (it.testerReport || it['测试报告'] || '').toString().trim(),
+        testNotes: (it.testNotes || it['测试情况'] || '').toString().trim(),
+        status: (it.status || it['晶圆状态'] || '').toString().trim(),
+        remarks: (it.remarks || it['remarks'] || '').toString().trim(),
+        testReq: (it.testReq || it['测试内容'] || '').toString().trim(),
+        expectedDate: (it.expectedDate || it['预期完成'] || '').toString().trim(),
+        pieReport: (it.pieReport || it['LOT报告'] || it['LOT 报告'] || '').toString().trim(),
+        testStartDate: (it.testStartDate || it['测试时间'] || '').toString().trim(),
+        testerName: (it.testerName || it['测试负责人'] || '').toString().trim(),
+        isCut: (it.isCut || it['是否划片'] || '').toString().trim(),
+        location: (it.location || it['存放位置'] || '').toString().trim(),
+        testEndDate: (it.testEndDate || it['完成时间'] || '').toString().trim(),
+        urgency: (it.urgency || it['紧急程度'] || '').toString().trim()
+      };
+    }
+
+    function recordDedupKey(it) {
+      // 在线/JSON 备份有 id 时优先按 id 去重
+      if (it.id) return `id:${it.id}`;
+      // CSV 无 id 时，按 出片时间 + MASK + LOT + WAFER 去重（保留在线最新状态）
+      return `key:${it.shipDate || ''}|${it.mask || ''}|${it.lot || ''}|${it.wafer || ''}`;
+    }
+
+    function getMergedStatsData() {
+      const map = new Map();
+
+      // 先放历史备份
+      historyArchiveData.forEach(raw => {
+        const it = normalizeRecord(raw);
+        const key = recordDedupKey(it);
+        if (!map.has(key)) map.set(key, it);
+      });
+
+      // 再放在线数据，覆盖同 key 历史记录（保证在线最新）
+      waferData.forEach(raw => {
+        const it = normalizeRecord(raw);
+        const key = recordDedupKey(it);
+        map.set(key, it);
+
+        // 额外：如果历史 CSV 无 id，而在线有 id，按业务键去重覆盖
+        const bizKey = `key:${it.shipDate || ''}|${it.mask || ''}|${it.lot || ''}|${it.wafer || ''}`;
+        if (map.has(bizKey)) map.set(bizKey, it);
+      });
+
+      // 最终按业务键再折叠一次，防止同一条记录同时以 id/key 重复存在
+      const finalMap = new Map();
+      map.forEach(it => {
+        const bizKey = `key:${it.shipDate || ''}|${it.mask || ''}|${it.lot || ''}|${it.wafer || ''}`;
+        // 如果同一个 bizKey 有在线版本，保留在线版本（带 id 优先）
+        if (!finalMap.has(bizKey)) {
+          finalMap.set(bizKey, it);
+        } else {
+          const exist = finalMap.get(bizKey);
+          if (!exist.id && it.id) finalMap.set(bizKey, it);
+        }
+      });
+
+      return Array.from(finalMap.values());
+    }
+
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cur += ch; }
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+          else { cur += ch; }
+        }
+      }
+      if (cur !== '' || row.length > 0) {
+        row.push(cur);
+        rows.push(row);
+      }
+      if (!rows.length) return [];
+
+      const headers = rows[0].map(h => h.trim());
+      const list = [];
+      for (let r = 1; r < rows.length; r++) {
+        if (!rows[r].some(cell => cell.trim() !== '')) continue;
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = (rows[r][idx] || '').trim();
+        });
+        list.push(obj);
+      }
+      return list;
+    }
+
+    function handleHistoryImport(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      let pending = files.length;
+      let addedTotal = 0;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const content = e.target.result;
+            let list = [];
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(content);
+              if (Array.isArray(parsed)) list = parsed;
+              else if (parsed && Array.isArray(parsed.record)) list = parsed.record;
+              else throw new Error('JSON 格式不是数组');
+            } else {
+              list = parseCSV(content);
+            }
+            historyArchiveData = historyArchiveData.concat(list);
+            historyFileNames.push(file.name);
+            addedTotal += list.length;
+            updateHistoryStatus();
+          } catch (err) {
+            alert(`读取历史备份失败（${file.name}）：${err.message}`);
+          } finally {
+            pending--;
+            if (pending === 0) {
+              event.target.value = '';
+              renderStatsModalContent();
+            }
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+
+    function clearHistoryArchive() {
+      historyArchiveData = [];
+      historyFileNames = [];
+      updateHistoryStatus();
+      renderStatsModalContent();
+    }
+
+    function updateHistoryStatus() {
+      const el = document.getElementById('historyStatus');
+      if (!historyArchiveData.length) {
+        el.style.display = 'none';
+        el.textContent = '';
+        return;
+      }
+      el.style.display = 'inline-block';
+      el.textContent = `已加载 ${historyFileNames.length} 个历史文件，共 ${historyArchiveData.length} 条原始记录`;
+    }
+
+    function renderStatsModalContent() {
       const body = document.getElementById('statsModalBody');
-      if (!waferData.length) {
+      const merged = getMergedStatsData();
+
+      if (!merged.length) {
         body.innerHTML = '<p style="color:#999;">暂无数据</p>';
-        document.getElementById('statsModal').style.display = 'flex';
         return;
       }
 
-      const map = {}; // key: YYYY-MM
-      waferData.forEach(item => {
+      const map = {};
+      merged.forEach(item => {
         const date = item.shipDate || '未知日期';
         const ym = date.length >= 7 ? date.substring(0, 7) : '未知月份';
         if (!map[ym]) {
-          map[ym] = { count: 0, lotSet: new Set(), done: 0, testing: 0, pending: 0 };
+          map[ym] = { count: 0, lotSet: new Set(), done: 0, testing: 0, pending: 0, error: 0 };
         }
         map[ym].count++;
         map[ym].lotSet.add(`${item.mask || ''}_${item.lot || ''}`);
-        if (['完成', '报告PPT', '无需测试'].includes(item.status)) map[ym].done++;
+
+        const note = item.testNotes || '';
+        if (classifyTestNote(note) === 'notes-error' || item.status === '测试异常') map[ym].error++;
+        else if (['完成', '报告PPT', '无需测试'].includes(item.status)) map[ym].done++;
         else if (item.status === '测试中' || item.status === '待分析') map[ym].testing++;
         else map[ym].pending++;
       });
@@ -746,9 +992,22 @@
         yearTotals[y] += map[ym].count;
       });
 
-      let html = `<div class="stat-summary">`;
+      const onlineCount = waferData.length;
+      const historyCount = historyArchiveData.length;
+      const mergedCount = merged.length;
+
+      let html = '';
+      if (historyCount > 0) {
+        html += `<div class="stat-summary" style="background:#fff7e6; border:1px solid #ffe58f;">
+          <div>🌐 当前在线：<strong>${onlineCount}</strong> 条</div>
+          <div>🗂️ 历史备份原始：<strong>${historyCount}</strong> 条</div>
+          <div>🔗 去重合并后：<strong style="color:#d46b08;">${mergedCount}</strong> 条</div>
+        </div>`;
+      }
+
+      html += `<div class="stat-summary">`;
       Object.keys(yearTotals).sort((a, b) => b.localeCompare(a)).forEach(y => {
-        html += `<div>📅 <strong>${esc(y)}年</strong>：共出片 <strong style="color:#0958d9;">${yearTotals[y]}</strong> 片</div>`;
+        html += `<div>📅 <strong>${esc(y)}年</strong>：共出片 <strong style="color:#0958d9;">${yearTotals[y]}</strong> 片${historyCount > 0 ? '（含历史备份）' : ''}</div>`;
       });
       html += `</div>`;
 
@@ -761,6 +1020,7 @@
             <th>完成/无需测试</th>
             <th>测试中</th>
             <th>待测试/其他</th>
+            <th>异常/Hold 等异常备注</th>
           </tr>
         </thead>
         <tbody>`;
@@ -774,11 +1034,17 @@
           <td style="color:#389e0d;">${d.done}</td>
           <td style="color:#1677ff;">${d.testing}</td>
           <td style="color:#d48806;">${d.pending}</td>
+          <td style="color:#cf1322; font-weight:${d.error ? 600 : 400};">${d.error}</td>
         </tr>`;
       });
 
       html += `</tbody></table>`;
       body.innerHTML = html;
+    }
+
+    function openStatsModal() {
+      updateHistoryStatus();
+      renderStatsModalContent();
       document.getElementById('statsModal').style.display = 'flex';
     }
 
@@ -787,20 +1053,17 @@
       const headers = [
         '出片时间', 'MASK', 'LOT', 'WAFER', 'PIE负责人', '测试报告',
         '测试情况', '晶圆状态', 'remarks', '测试内容', '预期完成',
-        'LOT报告', '测试时间', '测试负责人', '是否划片', '存放位置', '完成时间', '紧急程度'
+        'LOT报告', '测试时间', '测试负责人', '是否划片', '存放位置', '完成时间', '紧急程度', 'id'
       ];
       const rows = waferData.map(it => [
         it.shipDate || '', it.mask || '', it.lot || '', it.wafer || '', it.pieName || '',
         it.testerReport || '', it.testNotes || '', it.status || '', it.remarks || '',
         it.testReq || '', it.expectedDate || '', it.pieReport || '', it.testStartDate || '',
-        it.testerName || '', it.isCut || '', it.location || '', it.testEndDate || '', it.urgency || ''
+        it.testerName || '', it.isCut || '', it.location || '', it.testEndDate || '',
+        it.urgency || '', it.id || ''
       ]);
 
-      const csvEscape = v => {
-        const s = String(v ?? '').replace(/"/g, '""');
-        return `"${s}"`;
-      };
-
+      const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1090,8 +1353,7 @@
           pieReport: document.getElementById('pie-report').value.trim(),
           urgency: document.getElementById('pie-urgency').value,
           expectedDate: expectedDate,
-          testerReport: '', testerName: '', testStartDate: '', testEndDate: '',
-          status: '待测试', location: '', isCut: '', testNotes: ''
+          status: '待测试'
         };
 
         if (!baseRecord.mask || !baseRecord.lot || !baseRecord.shipDate || !baseRecord.pieName || !baseRecord.remarks || !baseRecord.testReq) {
