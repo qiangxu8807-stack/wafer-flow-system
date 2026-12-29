@@ -18,59 +18,43 @@ function safeEqual(a, b) {
   if (ba.length !== bb.length) return false;
   return crypto.timingSafeEqual(ba, bb);
 }
-
 function parseCookies(req) {
   const out = {};
-  String(req.headers.cookie || '').split(';').forEach(part => {
-    const idx = part.indexOf('=');
-    if (idx === -1) return;
-    const k = part.slice(0, idx).trim();
-    const v = part.slice(idx + 1).trim();
+  String(req.headers.cookie || '').split(';').forEach(p => {
+    const i = p.indexOf('=');
+    if (i === -1) return;
+    const k = p.slice(0, i).trim(), v = p.slice(i + 1).trim();
     if (k) out[k] = decodeURIComponent(v);
   });
   return out;
 }
-
 function signSession(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', COOKIE_SECRET).update(body).digest('base64url');
   return `${body}.${sig}`;
 }
-
 function verifySession(token) {
   if (!token) return null;
-  const parts = String(token).split('.');
-  if (parts.length !== 2) return null;
-  const [body, sig] = parts;
+  const [body, sig] = String(token).split('.');
+  if (!body || !sig) return null;
   const expect = crypto.createHmac('sha256', COOKIE_SECRET).update(body).digest('base64url');
   if (!safeEqual(sig, expect)) return null;
   try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!payload.exp || payload.exp < Date.now()) return null;
-    return payload;
-  } catch {
-    return null;
-  }
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!p.exp || p.exp < Date.now()) return null;
+    return p;
+  } catch { return null; }
 }
-
-function getSession(req) {
-  return verifySession(parseCookies(req)[COOKIE_NAME]);
-}
-
+function getSession(req) { return verifySession(parseCookies(req)[COOKIE_NAME]); }
 function setSessionCookie(res, role) {
   const token = signSession({ role, exp: Date.now() + 8 * 3600 * 1000 });
   const secure = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
-  res.setHeader(
-    'Set-Cookie',
-    `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${8 * 3600}${secure ? '; Secure' : ''}`
-  );
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${8 * 3600}${secure ? '; Secure' : ''}`);
 }
-
 function clearSessionCookie(res) {
   const secure = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`);
 }
-
 function applyCors(req, res) {
   if (!ALLOWED_ORIGIN) return;
   if (req.headers.origin === ALLOWED_ORIGIN) {
@@ -80,82 +64,55 @@ function applyCors(req, res) {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   }
 }
-
 function requireAuth(req, res, adminOnly = false) {
   const session = getSession(req);
-  if (!session) {
-    res.status(401).json({ error: '请先登录' });
-    return null;
-  }
-  if (adminOnly && session.role !== 'admin') {
-    res.status(403).json({ error: '需要管理员权限' });
-    return null;
-  }
+  if (!session) { res.status(401).json({ error: '请先登录' }); return null; }
+  if (adminOnly && session.role !== 'admin') { res.status(403).json({ error: '需要管理员权限' }); return null; }
   return session;
 }
-
 async function jbFetch(binId, path = '', options = {}) {
   const url = `https://api.jsonbin.io/v3/b/${binId}${path}`;
   const headers = { ...(options.headers || {}) };
   const isMaster = String(API_KEY).startsWith('$2');
-  if (isMaster) headers['X-Master-Key'] = API_KEY;
-  else headers['X-Access-Key'] = API_KEY;
-
+  if (isMaster) headers['X-Master-Key'] = API_KEY; else headers['X-Access-Key'] = API_KEY;
   let res = await fetch(url, { ...options, headers });
   if (res.status === 401 || res.status === 403) {
     const alt = { ...(options.headers || {}) };
-    if (isMaster) alt['X-Access-Key'] = API_KEY;
-    else alt['X-Master-Key'] = API_KEY;
+    if (isMaster) alt['X-Access-Key'] = API_KEY; else alt['X-Master-Key'] = API_KEY;
     res = await fetch(url, { ...options, headers: alt });
   }
   return res;
 }
-
 async function getBin(binId) {
-  if (!binId) throw new Error('缺少 Bin ID 配置');
+  if (!binId) throw new Error('缺少 Bin ID');
   const res = await jbFetch(binId, '/latest', { headers: { 'X-Bin-Meta': 'false' } });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`JSONBin 读取失败(${res.status}): ${txt.slice(0, 200)}`);
-  }
+  if (!res.ok) throw new Error(`JSONBin 读取失败(${res.status})`);
   const data = await res.json();
   if (Array.isArray(data)) return data;
   if (data && Array.isArray(data.record)) return data.record;
   return [];
 }
-
 async function putBin(binId, arr, label = '数据') {
-  if (!binId) throw new Error('缺少 Bin ID 配置');
+  if (!binId) throw new Error('缺少 Bin ID');
   const body = JSON.stringify(arr);
   const bytes = Buffer.byteLength(body, 'utf8');
   if (bytes > MAX_BYTES) {
-    const err = new Error(`${label}约 ${(bytes / 1024).toFixed(1)} KB，超过 100 KB 上限。请先导出归档或清理旧数据。`);
-    err.status = 413;
-    throw err;
+    const e = new Error(`${label}约 ${(bytes / 1024).toFixed(1)} KB，超过 100 KB 上限`);
+    e.status = 413; throw e;
   }
-  const res = await jbFetch(binId, '', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body
-  });
+  const res = await jbFetch(binId, '', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
   if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    const err = new Error(`JSONBin 保存失败(${res.status}): ${txt.slice(0, 200)}`);
-    err.status = res.status === 413 ? 413 : 500;
-    throw err;
+    const e = new Error(`JSONBin 保存失败(${res.status})`);
+    e.status = res.status === 413 ? 413 : 500; throw e;
   }
-  return res.json().catch(() => ({ ok: true }));
+  return true;
 }
 
-/* ---------- 并发锁：同实例队列 + 可选 Upstash ---------- */
 let localChain = Promise.resolve();
-
 async function acquireRedisLock() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
-  const key = 'siph:write:lock';
-  const val = `${Date.now()}:${Math.random()}`;
+  const key = 'siph:write:lock', val = `${Date.now()}:${Math.random()}`;
   for (let i = 0; i < 24; i++) {
     const r = await fetch(url, {
       method: 'POST',
@@ -166,11 +123,8 @@ async function acquireRedisLock() {
     if (j.result === 'OK') return { url, token, key, val };
     await new Promise(r => setTimeout(r, 250));
   }
-  const err = new Error('系统繁忙：写锁等待超时，请稍后重试');
-  err.status = 503;
-  throw err;
+  const e = new Error('系统繁忙：写锁等待超时'); e.status = 503; throw e;
 }
-
 async function releaseRedisLock(lock) {
   if (!lock) return;
   const script = "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end";
@@ -180,22 +134,16 @@ async function releaseRedisLock(lock) {
     body: JSON.stringify(['EVAL', script, '1', lock.key, lock.val])
   }).catch(() => {});
 }
-
 function withLock(fn) {
   const run = async () => {
-    const redisLock = await acquireRedisLock();
-    try {
-      return await fn();
-    } finally {
-      await releaseRedisLock(redisLock);
-    }
+    const lk = await acquireRedisLock();
+    try { return await fn(); } finally { await releaseRedisLock(lk); }
   };
   const p = localChain.then(run, run);
   localChain = p.catch(() => {});
   return p;
 }
 
-/* ---------- 记录规范化 / 拆片 / 去重 ---------- */
 function normalizeRecord(raw) {
   const it = { ...(raw || {}) };
   return {
@@ -220,7 +168,6 @@ function normalizeRecord(raw) {
     urgency: String(it.urgency || it['紧急程度'] || '').trim()
   };
 }
-
 function compactRecord(obj) {
   const out = {};
   Object.keys(obj || {}).forEach(k => {
@@ -229,91 +176,62 @@ function compactRecord(obj) {
   });
   return out;
 }
-
 function splitWaferString(raw) {
   if (!raw) return [''];
   const s = String(raw).replace(/\r/g, '\n').trim();
   if (!s) return [''];
   const rawTokens = s.split(/[\n,，、;；\s\/]+/).filter(Boolean);
   const tokens = [];
-
   for (const tok of rawTokens) {
     if (/^#\d+(?:-\d+)?(?:#\d+(?:-\d+)?)+$/.test(tok)) {
-      const m = tok.match(/#\d+(?:-\d+)?/g);
-      if (m) { tokens.push(...m); continue; }
+      const m = tok.match(/#\d+(?:-\d+)?/g); if (m) { tokens.push(...m); continue; }
     }
     if (/^[A-Za-z]+\d+(?:[A-Za-z]+\d+)+$/.test(tok)) {
-      const m = tok.match(/[A-Za-z]+\d+/g);
-      if (m) { tokens.push(...m); continue; }
+      const m = tok.match(/[A-Za-z]+\d+/g); if (m) { tokens.push(...m); continue; }
     }
     tokens.push(tok);
   }
-
-  const out = [];
-  let lastPrefix = '';
+  const out = []; let lastPrefix = '';
   for (const tok of tokens) {
     if (/^\d+$/.test(tok)) {
       if (lastPrefix === '#') { out.push('#' + tok); continue; }
       if (lastPrefix && /^[A-Za-z]+$/.test(lastPrefix)) { out.push(lastPrefix + tok); continue; }
     }
-    const p = /^(#|[A-Za-z]+)/.exec(tok);
-    if (p) lastPrefix = p[1];
+    const p = /^(#|[A-Za-z]+)/.exec(tok); if (p) lastPrefix = p[1];
     out.push(tok);
   }
   return out.length ? out : [s];
 }
-
 function expandRecordByWafer(rec) {
   const norm = normalizeRecord(rec);
   const list = splitWaferString(norm.wafer);
   if (list.length <= 1) return [{ ...norm, wafer: (list[0] || '').trim() }];
-  return list.map((w, idx) => ({
-    ...norm,
-    id: norm.id ? `${norm.id}_${idx + 1}` : '',
-    wafer: w.trim()
-  }));
+  return list.map((w, idx) => ({ ...norm, id: norm.id ? `${norm.id}_${idx + 1}` : '', wafer: w.trim() }));
 }
-
 function bizKey(it) {
-  return [it.shipDate, it.mask, it.lot, it.wafer]
-    .map(x => String(x || '').trim().toUpperCase())
-    .join('|');
+  return [it.shipDate, it.mask, it.lot, it.wafer].map(x => String(x || '').trim().toUpperCase()).join('|');
 }
-
-function expandKeys(rec) {
-  return expandRecordByWafer(rec).map(bizKey);
-}
-
+function expandKeys(rec) { return expandRecordByWafer(rec).map(bizKey); }
 function mergeArchive(oldList, incomingList) {
   const map = new Map();
-  oldList.forEach(r => {
-    expandRecordByWafer(r).forEach(n => map.set(bizKey(n), compactRecord(n)));
-  });
-  incomingList.forEach(r => {
-    expandRecordByWafer(r).forEach(n => {
-      const k = bizKey(n);
-      const old = map.get(k);
-      const merged = { ...(old || {}), ...compactRecord(n) };
-      if (!merged.id && old && old.id) merged.id = old.id;
-      map.set(k, merged);
-    });
-  });
+  oldList.forEach(r => expandRecordByWafer(r).forEach(n => map.set(bizKey(n), compactRecord(n))));
+  incomingList.forEach(r => expandRecordByWafer(r).forEach(n => {
+    const k = bizKey(n), old = map.get(k);
+    const merged = { ...(old || {}), ...compactRecord(n) };
+    if (!merged.id && old && old.id) merged.id = old.id;
+    map.set(k, merged);
+  }));
   return Array.from(map.values());
 }
-
 function getQuarterKey(dateStr) {
   const m = /^(\d{4})-(\d{2})/.exec(dateStr || '');
   if (!m) return '未知';
   const mon = parseInt(m[2], 10);
-  if (mon < 1 || mon > 12) return '未知';
-  return `${m[1]}-Q${Math.ceil(mon / 3)}`;
+  return mon >= 1 && mon <= 12 ? `${m[1]}-Q${Math.ceil(mon / 3)}` : '未知';
 }
-
 function needArchiveBin(res) {
   if (!ARCHIVE_BIN_ID) {
-    res.status(400).json({
-      error: '未配置 JSONBIN_ARCHIVE_BIN_ID。为防止历史数据丢失，已禁止删除/改PIE/归档操作。'
-    });
+    res.status(400).json({ error: '未配置 JSONBIN_ARCHIVE_BIN_ID，已禁止删除/改PIE/归档' });
     return false;
   }
   return true;
@@ -322,40 +240,23 @@ function needArchiveBin(res) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   applyCors(req, res);
-
   if (req.method === 'OPTIONS') return res.status(204).end();
-
-  if (!BIN_ID || !API_KEY) {
-    return res.status(500).json({ error: 'Vercel 环境变量 JSONBIN_BIN_ID / JSONBIN_KEY 未配置' });
-  }
+  if (!BIN_ID || !API_KEY) return res.status(500).json({ error: 'Vercel 环境变量未配置' });
 
   let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   if (!body || typeof body !== 'object') body = {};
-
   const url = new URL(req.url, 'http://localhost');
   const action = body.action || url.searchParams.get('action') || '';
 
   try {
-    /* ---------- 登录/会话 ---------- */
     if (action === 'me') {
-      const session = getSession(req);
-      return res.status(200).json({
-        authenticated: !!session,
-        role: session ? session.role : '',
-        isAdmin: !!(session && session.role === 'admin')
-      });
+      const s = getSession(req);
+      return res.status(200).json({ authenticated: !!s, role: s ? s.role : '', isAdmin: !!(s && s.role === 'admin') });
     }
-
     if (action === 'login') {
-      if (req.method !== 'POST' && req.method !== 'PUT') {
-        return res.status(405).json({ error: '方法不允许' });
-      }
-      if (!ADMIN_PASSWORD && !TESTER_PASSWORD) {
-        return res.status(500).json({ error: '服务端未配置 ADMIN_PASSWORD / DELETE_PASSWORD / TESTER_PASSWORD' });
-      }
+      if (req.method !== 'POST' && req.method !== 'PUT') return res.status(405).json({ error: '方法不允许' });
+      if (!ADMIN_PASSWORD && !TESTER_PASSWORD) return res.status(500).json({ error: '未配置登录密码环境变量' });
       const pw = String(body.password || '');
       let role = '';
       if (ADMIN_PASSWORD && safeEqual(pw, ADMIN_PASSWORD)) role = 'admin';
@@ -364,54 +265,77 @@ export default async function handler(req, res) {
       setSessionCookie(res, role);
       return res.status(200).json({ ok: true, role, isAdmin: role === 'admin' });
     }
+    if (action === 'logout') { clearSessionCookie(res); return res.status(200).json({ ok: true }); }
 
-    if (action === 'logout') {
-      clearSessionCookie(res);
-      return res.status(200).json({ ok: true });
+    /* ---------- 免密 PIE 出货登记 ---------- */
+    if (action === 'pie_add') {
+      if (req.method !== 'POST' && req.method !== 'PUT') return res.status(405).json({ error: '方法不允许' });
+      const items = Array.isArray(body.recordsToAdd) ? body.recordsToAdd : [];
+      if (!items.length || items.length > 30) return res.status(400).json({ error: '登记片数需在 1~30 之间' });
+
+      const cleanItems = [];
+      for (const it of items) {
+        const mask = String(it.mask || '').trim();
+        const lot = String(it.lot || '').trim();
+        const wafer = String(it.wafer || '').trim();
+        const shipDate = String(it.shipDate || '').trim();
+        const pieName = String(it.pieName || '').trim();
+        const remarks = String(it.remarks || '').trim();
+        const testReq = String(it.testReq || '').trim();
+        const expectedDate = String(it.expectedDate || '').trim();
+        if (!mask || !lot || !wafer || !shipDate || !pieName || !remarks || !testReq || !expectedDate) {
+          return res.status(400).json({ error: 'PIE 登记必填项不完整' });
+        }
+        cleanItems.push(compactRecord({
+          id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+          mask, lot, wafer, shipDate, pieName, remarks, testReq,
+          pieReport: String(it.pieReport || '').trim(),
+          urgency: String(it.urgency || '正常').trim() === '加急' ? '加急' : '正常',
+          expectedDate,
+          status: '待测试'
+        }));
+      }
+
+      return await withLock(async () => {
+        const online = await getBin(BIN_ID);
+        online.push(...cleanItems);
+        await putBin(BIN_ID, online, '在线库');
+        return res.status(200).json({ ok: true, added: cleanItems.length });
+      });
     }
 
-    /* ---------- GET 在线数据 ---------- */
+    /* ---------- GET 在线数据（需登录） ---------- */
     if (req.method === 'GET') {
-      const session = requireAuth(req, res, false);
-      if (!session) return;
+      const s = requireAuth(req, res, false);
+      if (!s) return;
       const online = await getBin(BIN_ID);
       const version = crypto.createHash('sha1').update(JSON.stringify(online)).digest('hex');
-      return res.status(200).json({ record: online, version, role: session.role, isAdmin: session.role === 'admin' });
+      return res.status(200).json({ record: online, version, role: s.role, isAdmin: s.role === 'admin' });
     }
 
-    /* ---------- 写操作 ---------- */
-    if (req.method !== 'POST' && req.method !== 'PUT') {
-      return res.status(405).json({ error: '不支持的请求方法' });
-    }
-
-    // 彻底禁用旧版无鉴权数组覆盖
-    if (Array.isArray(body)) {
-      return res.status(400).json({ error: '旧版整包覆盖已禁用，请使用带 action 的接口' });
-    }
+    if (req.method !== 'POST' && req.method !== 'PUT') return res.status(405).json({ error: '不支持的方法' });
+    if (Array.isArray(body)) return res.status(400).json({ error: '旧版整包覆盖已禁用' });
 
     const session = requireAuth(req, res, false);
     if (!session) return;
 
-    /* 测试更新：测试员/管理员可用，仅允许改测试字段 */
     if (action === 'update') {
       const allowed = ['testerName', 'status', 'isCut', 'testStartDate', 'testEndDate', 'location', 'testNotes', 'testerReport'];
       const patch = {};
       const src = body.updatedData || {};
       allowed.forEach(k => { if (k in src) patch[k] = src[k]; });
-
       return await withLock(async () => {
         const online = await getBin(BIN_ID);
         const idx = online.findIndex(r => r.id === body.recordId);
-        if (idx === -1) return res.status(404).json({ error: '记录不存在或已被删除，请刷新' });
+        if (idx === -1) return res.status(404).json({ error: '记录不存在，请刷新' });
         online[idx] = { ...online[idx], ...patch };
         await putBin(BIN_ID, online, '在线库');
         return res.status(200).json({ ok: true, record: online[idx] });
       });
     }
 
-    /* 以下全部仅管理员 */
-    const adminSession = requireAuth(req, res, true);
-    if (!adminSession) return;
+    const admin = requireAuth(req, res, true);
+    if (!admin) return;
 
     if (action === 'add') {
       const items = Array.isArray(body.recordsToAdd) ? body.recordsToAdd : [];
@@ -429,27 +353,17 @@ export default async function handler(req, res) {
       if (!needArchiveBin(res)) return;
       const incoming = Array.isArray(body.recordsToAdd) ? body.recordsToAdd : [];
       if (!incoming.length) return res.status(400).json({ error: 'recordsToAdd 为空' });
-
       return await withLock(async () => {
         const online = await getBin(BIN_ID);
         const idx = online.findIndex(r => r.id === body.recordId);
-        if (idx === -1) return res.status(404).json({ error: '记录不存在或已被删除，请刷新' });
-
+        if (idx === -1) return res.status(404).json({ error: '记录不存在' });
         const original = online[idx];
         const archive = await getBin(ARCHIVE_BIN_ID);
-        const mergedArchive = mergeArchive(archive, [{ ...original, _editedAt: new Date().toISOString() }]);
-        await putBin(ARCHIVE_BIN_ID, mergedArchive, '归档库');
-
-        const verifyArchive = await getBin(ARCHIVE_BIN_ID);
-        const archiveKeys = new Set(verifyArchive.map(bizKey));
-        for (const k of expandKeys(original)) {
-          if (!archiveKeys.has(k)) {
-            return res.status(500).json({ error: '原记录归档校验失败，已取消修改' });
-          }
-        }
-
-        const expandedNew = incoming.flatMap(expandRecordByWafer).map(compactRecord);
-        online.splice(idx, 1, ...expandedNew);
+        await putBin(ARCHIVE_BIN_ID, mergeArchive(archive, [{ ...original, _editedAt: new Date().toISOString() }]), '归档库');
+        const verify = await getBin(ARCHIVE_BIN_ID);
+        const keys = new Set(verify.map(bizKey));
+        for (const k of expandKeys(original)) if (!keys.has(k)) return res.status(500).json({ error: '原记录归档校验失败' });
+        online.splice(idx, 1, ...incoming.flatMap(expandRecordByWafer).map(compactRecord));
         await putBin(BIN_ID, online, '在线库');
         return res.status(200).json({ ok: true, remain: online.length });
       });
@@ -460,21 +374,13 @@ export default async function handler(req, res) {
       return await withLock(async () => {
         const online = await getBin(BIN_ID);
         const idx = online.findIndex(r => r.id === body.recordId);
-        if (idx === -1) return res.status(404).json({ error: '记录不存在或已被删除，请刷新' });
-
+        if (idx === -1) return res.status(404).json({ error: '记录不存在' });
         const target = online[idx];
         const archive = await getBin(ARCHIVE_BIN_ID);
-        const mergedArchive = mergeArchive(archive, [{ ...target, _deletedAt: new Date().toISOString() }]);
-        await putBin(ARCHIVE_BIN_ID, mergedArchive, '归档库');
-
-        const verifyArchive = await getBin(ARCHIVE_BIN_ID);
-        const archiveKeys = new Set(verifyArchive.map(bizKey));
-        for (const k of expandKeys(target)) {
-          if (!archiveKeys.has(k)) {
-            return res.status(500).json({ error: '归档校验失败，未删除在线记录' });
-          }
-        }
-
+        await putBin(ARCHIVE_BIN_ID, mergeArchive(archive, [{ ...target, _deletedAt: new Date().toISOString() }]), '归档库');
+        const verify = await getBin(ARCHIVE_BIN_ID);
+        const keys = new Set(verify.map(bizKey));
+        for (const k of expandKeys(target)) if (!keys.has(k)) return res.status(500).json({ error: '归档校验失败，未删除' });
         const remain = online.filter(r => r.id !== target.id);
         await putBin(BIN_ID, remain, '在线库');
         return res.status(200).json({ ok: true, deleted: 1, remain: remain.length });
@@ -482,11 +388,10 @@ export default async function handler(req, res) {
     }
 
     if (action === 'archive_list') {
-      if (!ARCHIVE_BIN_ID) return res.status(200).json({ record: [], warning: '未配置 JSONBIN_ARCHIVE_BIN_ID' });
+      if (!ARCHIVE_BIN_ID) return res.status(200).json({ record: [], warning: '未配置归档 Bin' });
       const archive = await getBin(ARCHIVE_BIN_ID);
       return res.status(200).json({ record: archive, count: archive.length });
     }
-
     if (action === 'archive_import') {
       if (!needArchiveBin(res)) return;
       const records = Array.isArray(body.records) ? body.records : [];
@@ -498,7 +403,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, imported: records.length, count: merged.length });
       });
     }
-
     if (action === 'archive_merge_quarters') {
       if (!needArchiveBin(res)) return;
       const quarters = Array.isArray(body.quarters) ? body.quarters : [];
@@ -512,66 +416,40 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, merged: targets.length, archiveCount: merged.length });
       });
     }
-
     if (action === 'archive_clean_quarters') {
       if (!needArchiveBin(res)) return;
       const quarters = Array.isArray(body.quarters) ? body.quarters : [];
       if (!quarters.length) return res.status(400).json({ error: 'quarters 为空' });
-
       return await withLock(async () => {
         const online = await getBin(BIN_ID);
         const targets = online.filter(it => quarters.includes(getQuarterKey(it.shipDate)));
         if (!targets.length) return res.status(404).json({ error: '没有匹配的在线记录' });
-
         const blocked = targets.filter(it => !FINISHED.includes(String(it.status || '').trim()));
         if (blocked.length) {
           return res.status(409).json({
             error: '包含未完成/待测试/测试中/Hold/异常记录，禁止清理',
-            blocked: blocked.slice(0, 20).map(it => ({
-              mask: it.mask,
-              lot: it.lot,
-              wafer: it.wafer,
-              status: it.status || '空',
-              shipDate: it.shipDate || ''
-            }))
+            blocked: blocked.slice(0, 20).map(it => ({ mask: it.mask, lot: it.lot, wafer: it.wafer, status: it.status || '空', shipDate: it.shipDate || '' }))
           });
         }
-
         const archive = await getBin(ARCHIVE_BIN_ID);
         const merged = mergeArchive(archive, targets);
         await putBin(ARCHIVE_BIN_ID, merged, '归档库');
-
-        const verifyArchive = await getBin(ARCHIVE_BIN_ID);
-        const archiveKeys = new Set(verifyArchive.map(bizKey));
-        for (const target of targets) {
-          for (const k of expandKeys(target)) {
-            if (!archiveKeys.has(k)) {
-              return res.status(500).json({ error: '归档校验失败，已取消云端清理，在线数据未删除' });
-            }
-          }
-        }
-
+        const verify = await getBin(ARCHIVE_BIN_ID);
+        const keys = new Set(verify.map(bizKey));
+        for (const t of targets) for (const k of expandKeys(t)) if (!keys.has(k)) return res.status(500).json({ error: '归档校验失败，未删除在线' });
         const remain = online.filter(it => !quarters.includes(getQuarterKey(it.shipDate)));
         await putBin(BIN_ID, remain, '在线库');
-        return res.status(200).json({
-          ok: true,
-          deleted: targets.length,
-          remain: remain.length,
-          archiveCount: merged.length
-        });
+        return res.status(200).json({ ok: true, deleted: targets.length, remain: remain.length, archiveCount: merged.length });
       });
     }
-
     if (action === 'export_all') {
       const online = await getBin(BIN_ID);
       const archive = ARCHIVE_BIN_ID ? await getBin(ARCHIVE_BIN_ID) : [];
-      const merged = mergeArchive(archive, online);
-      return res.status(200).json({ record: merged });
+      return res.status(200).json({ record: mergeArchive(archive, online) });
     }
 
     return res.status(400).json({ error: `未知 action: ${action}` });
   } catch (err) {
-    const status = err.status || 500;
-    return res.status(status).json({ error: err.message || '服务端错误' });
+    return res.status(err.status || 500).json({ error: err.message || '服务端错误' });
   }
 }
