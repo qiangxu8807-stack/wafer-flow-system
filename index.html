@@ -23,7 +23,6 @@
     button { padding: 10px 20px; background: #1677ff; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
     button:hover { background: #0958d9; }
 
-    /* 统计条 */
     .stats-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: #f9fbfd; border: 1px solid #e6f0ff; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #333; }
     .stats-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .stats-item strong { color: #0958d9; font-size: 14px; }
@@ -48,7 +47,6 @@
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
 
-    /* 列宽（测试情况在测试报告后） */
     th:nth-child(1) { width: 130px; }
     th:nth-child(2) { width: 140px; }
     th:nth-child(3) { width: 125px; }
@@ -78,21 +76,16 @@
     .child-row { display: none; background-color: #fff; }
     .child-row.show { display: table-row; }
     .child-row td:first-child { border-left: 2px solid #e6f4ff; }
-
     .ship-date { color: #0958d9; font-weight: 600; background: #e6f4ff; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; }
 
-    /* 可复制单元格 */
     .copy-wrap { display: inline-flex; align-items: center; gap: 6px; cursor: text; user-select: text; }
-    .copy-wrap strong, .copy-wrap .copy-text { user-select: text; }
     .mini-copy-btn { padding: 2px 5px; font-size: 11px; background: #f0f5ff; color: #1677ff; border: 1px solid #adc6ff; border-radius: 4px; cursor: pointer; line-height: 1.2; flex-shrink: 0; }
     .mini-copy-btn:hover { background: #1677ff; color: #fff; }
 
     .link-btn { color: #1677ff; text-decoration: none; font-weight: bold; display: inline-block; padding: 4px 8px; border: 1px solid #1677ff; border-radius: 4px; font-size: 12px; background: #e6f4ff; transition: all 0.2s; white-space: nowrap; }
     .link-btn:hover { background: #1677ff; color: #fff; }
-
     .path-btn { display: inline-block; max-width: 160px; background-color: #f5f5f5; border: 1px dashed #d9d9d9; border-radius: 4px; padding: 4px 8px; font-family: Consolas, Monaco, monospace; font-size: 12px; color: #333; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; transition: all 0.2s; }
     .path-btn:hover { background-color: #e6f4ff; border-color: #1677ff; color: #0958d9; }
-
     .report-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #555; word-break: break-all; }
 
     .badge { padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
@@ -106,20 +99,18 @@
     .exp-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
     .exp-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
 
-    /* 测试情况颜色块 */
     .test-notes-box {
+      display: inline-block;
+      max-width: 100%;
       background-color: #fafafa;
       border-left: 3px solid #1677ff;
-      padding: 5px 8px;
+      padding: 4px 8px;
       border-radius: 4px;
       font-size: 12px;
       line-height: 1.45;
       color: #333;
       white-space: pre-wrap;
       word-break: break-word;
-      display: block;
-      max-height: 5.8em;
-      overflow: hidden;
       text-align: left;
       vertical-align: top;
     }
@@ -128,10 +119,10 @@
     .test-notes-box.notes-hold { background: #fff0f6; border-left-color: #eb2f96; color: #c41d7f; font-weight: 600; }
     .test-notes-box.notes-pending { background: #fffbe6; border-left-color: #faad14; color: #ad6800; }
     .test-notes-box.notes-default { background: #e6f4ff; border-left-color: #1677ff; color: #0958d9; }
-    .test-notes-box.notes-empty { background: #fafafa; border-left-color: #d9d9d9; color: #999; font-weight: normal; }
+    .test-notes-box.notes-empty { background: #fafafa; border-left-color: #d9d9d9; color: #999; font-weight: normal; padding: 2px 6px; }
 
-    .notes-summary-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-    .notes-summary-list .test-notes-box { width: 100%; }
+    .notes-summary-list { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; justify-content: flex-start; }
+    .notes-summary-list .test-notes-box { width: auto; }
 
     .note-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #888; }
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
@@ -173,12 +164,11 @@
       <div class="tab" data-target="tester" onclick="switchTab('tester')">🔬 实验室流转看板</div>
     </div>
 
-    <!-- 容量监控与全年统计条 -->
     <div class="stats-bar" id="statsBar">
-      <div class="stats-item" title="包含在线数据 + 本地主归档池 + 临时历史备份">📦 总片数(含归档): <strong id="stat-total">-</strong></div>
+      <div class="stats-item" title="在线 + 主归档池 + 临时历史备份去重合并">📦 总片数(含归档): <strong id="stat-total">-</strong></div>
       <div class="stats-item">🗂️ 总 LOT: <strong id="stat-lots">-</strong></div>
       <div class="stats-item">📅 今年出片(含归档): <strong id="stat-year">-</strong></div>
-      <div class="stats-item" title="当前在线数据的出片时间范围">📅 在线范围: <strong id="stat-online-range">-</strong></div>
+      <div class="stats-item">📅 在线范围: <strong id="stat-online-range">-</strong></div>
       <div class="stats-item storage-wrap">
         💾 <strong id="stat-size">-</strong>
         <div class="storage-meter"><div class="storage-fill ok" id="storageFill"></div></div>
@@ -197,7 +187,7 @@
     <div id="tab-pie" class="content active">
       <div class="import-box">
         <div>
-          <label>📦 批量导入历史数据（仅首次导入）</label>
+          <label>📦 批量导入历史数据（仅首次导入在线）</label>
           <input type="file" id="batchFile" accept=".json" style="display: block; margin-top: 10px;" onchange="handleBatchImport(event)">
           <div id="batchStatus" style="margin-top: 8px; font-size: 13px; color: #555;"></div>
         </div>
@@ -272,7 +262,6 @@
     </div>
   </div>
 
-  <!-- 弹窗1：Tester 更新测试进度 -->
   <div class="modal" id="updateModal">
     <div class="modal-content">
       <h2>更新测试进度</h2>
@@ -293,9 +282,7 @@
         <div class="form-group"><label>完成时间</label><input type="date" id="upd-endDate"></div>
         <div class="form-group">
           <label>存放位置</label>
-          <select id="upd-location">
-            <option value="">请选择存放位置</option>
-          </select>
+          <select id="upd-location"><option value="">请选择存放位置</option></select>
         </div>
       </div>
       <div class="form-group" style="margin-top: 16px;"><label>测试情况</label><textarea id="upd-notes"></textarea></div>
@@ -307,7 +294,6 @@
     </div>
   </div>
 
-  <!-- 弹窗2：PIE 修改填写错误的信息 -->
   <div class="modal" id="pieEditModal">
     <div class="modal-content">
       <h2>修改登记信息 (PIE)</h2>
@@ -344,7 +330,6 @@
     </div>
   </div>
 
-  <!-- 弹窗3：按期归档与容量瘦身 -->
   <div class="modal" id="archiveModal">
     <div class="modal-content" style="max-width: 980px;">
       <h2>🗄️ 按期归档与容量瘦身</h2>
@@ -353,7 +338,8 @@
         <div><strong>📌 推荐固定节奏：按季度归档，主归档只维护 1 个标准文件</strong></div>
         <div style="color:#555;margin-top:4px;line-height:1.6;">
           每次把旧季度合并进“主归档池”，导出时覆盖更新同一个主库文件
-          <strong>晶圆历史归档_主库.json</strong>，不会产生一堆零散备份文件；以后统计时按自然年 / 季度 / 日期范围筛选即可精确汇总。
+          <strong>晶圆历史归档_主库.json</strong>。统计按自然年/季度/起止日期筛选即可精确汇总。
+          旧备份中的组合晶圆（如 #4，#5、S1/2）会自动拆成单片去重。
         </div>
       </div>
 
@@ -366,7 +352,7 @@
           <button class="btn-sm" onclick="clearArchivePool()">清空本地归档池缓存</button>
         </div>
         <div style="font-size:12px;color:#888;margin-top:6px;">
-          首次使用可把之前零散导出的 JSON/CSV 备份一次加载进来，系统会自动去重并存入本地主归档池。
+          可把“旧数据备份_2026-12-03.json”以及之前 6 月前的导出文件一次性加载进来，自动去重并缓存在本机。
         </div>
       </div>
 
@@ -390,7 +376,6 @@
     </div>
   </div>
 
-  <!-- 弹窗4：年度/月度统计（支持范围筛选 + 历史备份合并） -->
   <div class="modal" id="statsModal">
     <div class="modal-content" style="max-width: 920px;">
       <h2>📊 年度 / 季度 / 时间段出片统计</h2>
@@ -410,7 +395,7 @@
 
       <div class="history-box">
         <div><strong>🧩 临时合并零散历史备份</strong>（本地读取，不上传云端、不修改在线数据）</div>
-        <div style="color:#666; margin-top:4px;">如果还有未并入主归档池的旧 JSON/CSV，可在这里临时多选合并统计。主归档池会自动参与统计，无需重复上传。</div>
+        <div style="color:#666; margin-top:4px;">主归档池会自动参与统计，无需重复上传；这里只放还未并入主归档池的旧文件。</div>
         <div class="history-actions">
           <input type="file" id="historyFiles" accept=".json,.csv" multiple onchange="handleHistoryImport(event)" style="font-size:12px;">
           <button class="btn-sm" onclick="clearHistoryArchive()">清空临时历史备份</button>
@@ -435,16 +420,10 @@
     let currentSearch = '';
     let expandedGroups = new Set();
 
-    // 主归档池：长期保存，自动缓存到 localStorage
     let archivePool = [];
-
-    // 临时历史备份：统计弹窗里临时上传的文件，不写 localStorage
     let historyArchiveData = [];
     let historyFileNames = [];
-
-    // 归档弹窗勾选的季度
     let selectedQuarters = new Set();
-    let archiveModalInited = false;
 
     const fixedLocations = [
       "2F氮气柜", "返回fab", "FIB", "交给Owner", "寄出"
@@ -477,16 +456,13 @@
       const shipDateStr = document.getElementById(shipDateInputId).value;
       const urgency = document.getElementById(urgencyInputId).value;
       if (!shipDateStr) return;
-
       const d = new Date(shipDateStr);
-      if (urgency === '加急') d.setDate(d.getDate() + 7);
-      else d.setDate(d.getDate() + 14);
+      d.setDate(d.getDate() + (urgency === '加急' ? 7 : 14));
       document.getElementById(targetInputId).value = d.toISOString().split('T')[0];
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadArchivePoolFromStorage();
-
       const locSelect = document.getElementById('upd-location');
       locSelect.innerHTML = '<option value="">请选择存放位置</option>';
       fixedLocations.forEach(loc => {
@@ -498,25 +474,21 @@
 
       document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
       document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
-
       document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
       document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
 
-      loadData();
       document.getElementById('pie-shipDate').valueAsDate = new Date();
       calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate');
+      loadData();
     });
 
     function switchTab(tabName) {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-
       const tabEl = document.querySelector(`.tab[data-target="${tabName}"]`);
       const contentEl = document.getElementById(`tab-${tabName}`);
-
       if (tabEl) tabEl.classList.add('active');
       if (contentEl) contentEl.classList.add('active');
-
       if (tabName === 'tester') loadData();
     }
 
@@ -535,13 +507,9 @@
         if (!res.ok) throw new Error(`获取数据失败: ${res.status}`);
         const json = await res.json();
         const serverData = Array.isArray(json.record) ? json.record : [];
-
         serverData.forEach(item => {
-          if (!item.id) {
-            item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
-          }
+          if (!item.id) item.id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
         });
-
         waferData = serverData;
         waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
         renderTable();
@@ -580,19 +548,13 @@
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand('copy');
-        cb();
-      } catch (err) {
-        alert('复制失败，请手动选中复制');
-      }
+      try { document.execCommand('copy'); cb(); } catch (err) { alert('复制失败，请手动选中复制'); }
       document.body.removeChild(ta);
     }
 
     function toggleGroup(groupKey) {
       const sel = window.getSelection ? window.getSelection().toString() : '';
       if (sel && sel.trim().length > 0) return;
-
       if (expandedGroups.has(groupKey)) expandedGroups.delete(groupKey);
       else expandedGroups.add(groupKey);
       renderTable();
@@ -613,31 +575,19 @@
       return `<div class="report-text" title="${safeText}">${safeText}</div>`;
     }
 
-    /* ================= 测试情况分色逻辑 ================= */
     function classifyTestNote(text) {
       const t = (text || '').trim();
       if (!t) return 'notes-empty';
-
-      if (/(异常|失败|错误|NG|不良|报废|失效|裂|破|坏|问题|报警|Fail|Error)/i.test(t)) {
-        return 'notes-error';
-      }
-      if (/(hold|暂停|待定|搁置|阻塞)/i.test(t)) {
-        return 'notes-hold';
-      }
-      if (/(待测试|待分析|未测|排队|等待)/i.test(t)) {
-        return 'notes-pending';
-      }
-      if (/(正常|OK|通过|良|完成|顺利|无异常|正常项|Pass)/i.test(t)) {
-        return 'notes-normal';
-      }
+      if (/(异常|失败|错误|NG|不良|报废|失效|裂|破|坏|问题|报警|Fail|Error|FAIL)/i.test(t)) return 'notes-error';
+      if (/(hold|暂停|待定|搁置|阻塞)/i.test(t)) return 'notes-hold';
+      if (/(待测试|待分析|未测|排队|等待)/i.test(t)) return 'notes-pending';
+      if (/(正常|OK|通过|良|完成|顺利|无异常|正常项|Pass)/i.test(t)) return 'notes-normal';
       return 'notes-default';
     }
 
     function renderTestNoteBox(text) {
       const raw = (text || '').trim();
-      if (!raw) {
-        return `<div class="test-notes-box notes-empty">-</div>`;
-      }
+      if (!raw) return `<div class="test-notes-box notes-empty">-</div>`;
       const cls = classifyTestNote(raw);
       return `<div class="test-notes-box ${cls}" title="${esc(raw)}">${esc(raw)}</div>`;
     }
@@ -649,16 +599,11 @@
         if (n) noteSet.add(n);
       });
       const notes = Array.from(noteSet);
-      if (!notes.length) {
-        return `<div class="test-notes-box notes-empty">-</div>`;
-      }
-
+      if (!notes.length) return `<div class="test-notes-box notes-empty">-</div>`;
       const maxShow = 4;
       const shown = notes.slice(0, maxShow);
       let html = '<div class="notes-summary-list">';
-      shown.forEach(n => {
-        html += renderTestNoteBox(n);
-      });
+      shown.forEach(n => { html += renderTestNoteBox(n); });
       if (notes.length > maxShow) {
         html += `<div class="test-notes-box notes-default" title="${esc(notes.slice(maxShow).join(' | '))}">+${notes.length - maxShow} 条其他情况</div>`;
       }
@@ -677,15 +622,8 @@
       let dataToRender = waferData;
       if (currentSearch) {
         dataToRender = waferData.filter(item => {
-          const matchMask = (item.mask || '').toLowerCase().includes(currentSearch);
-          const matchLot = (item.lot || '').toLowerCase().includes(currentSearch);
-          const matchWafer = (item.wafer || '').toLowerCase().includes(currentSearch);
-          const matchRemarks = (item.remarks || '').toLowerCase().includes(currentSearch);
-          const matchTestReq = (item.testReq || '').toLowerCase().includes(currentSearch);
-          const matchTester = (item.testerName || '').toLowerCase().includes(currentSearch);
-          const matchPie = (item.pieName || '').toLowerCase().includes(currentSearch);
-          const matchNotes = (item.testNotes || '').toLowerCase().includes(currentSearch);
-          return matchMask || matchLot || matchWafer || matchRemarks || matchTestReq || matchTester || matchPie || matchNotes;
+          return ['mask','lot','wafer','remarks','testReq','testerName','pieName','testNotes']
+            .some(k => (item[k] || '').toLowerCase().includes(currentSearch));
         });
       }
 
@@ -703,7 +641,6 @@
       });
 
       let html = '';
-
       Object.keys(groups).forEach(key => {
         const items = groups[key];
         const firstItem = items[0];
@@ -715,12 +652,7 @@
 
         items.forEach(it => {
           if (it.urgency === '加急') hasUrgent = true;
-          if (it.expectedDate) {
-            if (earliestExpected === '-' || it.expectedDate < earliestExpected) {
-              earliestExpected = it.expectedDate;
-            }
-          }
-
+          if (it.expectedDate && (earliestExpected === '-' || it.expectedDate < earliestExpected)) earliestExpected = it.expectedDate;
           if (['完成', '报告PPT', '无需测试'].includes(it.status)) statusCount['完成']++;
           else if (it.status === '测试中' || it.status === '待分析') statusCount['测试中']++;
           else if (it.status === 'Hold') statusCount['Hold']++;
@@ -737,7 +669,6 @@
 
         const expClass = hasUrgent ? 'exp-red' : 'exp-green';
         const expectedSummaryHtml = earliestExpected !== '-' ? `<span class="exp-badge ${expClass}">${earliestExpected}</span>` : '-';
-
         const pieNameSummary = esc(firstItem.pieName || '-');
         const testerReportSummary = formatReport(firstItem.testerReport);
         const summaryNotesHtml = renderSummaryTestNotes(items);
@@ -751,15 +682,15 @@
               <span class="group-icon ${isExpanded ? 'expanded' : ''}">▶</span>
               <div><span class="ship-date">${esc(firstItem.shipDate || '-')}</span></div>
             </td>
-            <td>
-              <div class="copy-wrap" onclick="event.stopPropagation()" title="可直接选中复制，或点右侧按钮">
+            <td onclick="event.stopPropagation()">
+              <div class="copy-wrap" title="可直接选中复制，或点右侧按钮">
                 <strong>${esc(firstItem.mask || '-')}</strong>
                 ${hasUrgent ? '<span style="color:#cf1322;font-weight:bold;">🚨</span>' : ''}
                 <button class="mini-copy-btn" title="复制 MASK" onclick="copyTextToClipboard('${maskEncoded}', event, 'MASK')">📋</button>
               </div>
             </td>
-            <td>
-              <div class="copy-wrap" onclick="event.stopPropagation()" title="可直接选中复制，或点右侧按钮">
+            <td onclick="event.stopPropagation()">
+              <div class="copy-wrap" title="可直接选中复制，或点右侧按钮">
                 <span class="copy-text">${esc(firstItem.lot || '-')}</span>
                 <button class="mini-copy-btn" title="复制 LOT" onclick="copyTextToClipboard('${lotEncoded}', event, 'LOT')">📋</button>
               </div>
@@ -772,13 +703,7 @@
             <td><div class="note-text" title="${esc(firstItem.remarks || '')}">${esc(firstItem.remarks || '-')}</div></td>
             <td><div class="note-text" title="${esc(firstItem.testReq || '')}">${esc(firstItem.testReq || '-')}</div></td>
             <td>${expectedSummaryHtml}</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
-            <td>-</td>
+            <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
           </tr>
         `;
 
@@ -793,16 +718,13 @@
 
           let expectedHtml = '-';
           if (item.expectedDate) {
-            const isUrgent = item.urgency === '加急';
-            const expClass = isUrgent ? 'exp-red' : 'exp-green';
+            const expClass = item.urgency === '加急' ? 'exp-red' : 'exp-green';
             expectedHtml = `<span class="exp-badge ${expClass}">${esc(item.expectedDate)}</span>`;
           }
 
           html += `
             <tr class="child-row ${isExpanded ? 'show' : ''}">
-              <td></td>
-              <td></td>
-              <td></td>
+              <td></td><td></td><td></td>
               <td style="padding-left: 20px;">
                 <span class="status-dot" style="background: ${dotColor};"></span>${esc(item.wafer || '-')}
               </td>
@@ -833,35 +755,18 @@
       updateStatsBar();
     }
 
-    /* ================= 季度与归档工具 ================= */
+    /* ================= 季度/归档/去重 ================= */
     function getQuarterKey(dateStr) {
       const m = /^(\d{4})-(\d{2})/.exec(dateStr || '');
       if (!m) return '未知';
-      const y = m[1];
       const mon = parseInt(m[2], 10);
       if (mon < 1 || mon > 12) return '未知';
-      return `${y}-Q${Math.ceil(mon / 3)}`;
+      return `${m[1]}-Q${Math.ceil(mon / 3)}`;
     }
 
     function getCurrentQuarterKey() {
       const d = new Date();
-      const y = d.getFullYear();
-      const mon = d.getMonth() + 1;
-      return `${y}-Q${Math.ceil(mon / 3)}`;
-    }
-
-    function getQuarterRange(qKey) {
-      const m = /^(\d{4})-Q([1-4])$/.exec(qKey || '');
-      if (!m) return null;
-      const y = m[1];
-      const q = parseInt(m[2], 10);
-      const ranges = {
-        1: [`${y}-01-01`, `${y}-03-31`],
-        2: [`${y}-04-01`, `${y}-06-30`],
-        3: [`${y}-07-01`, `${y}-09-30`],
-        4: [`${y}-10-01`, `${y}-12-31`]
-      };
-      return { start: ranges[q][0], end: ranges[q][1] };
+      return `${d.getFullYear()}-Q${Math.ceil((d.getMonth() + 1) / 3)}`;
     }
 
     function normalizeRecord(raw) {
@@ -889,49 +794,87 @@
       };
     }
 
+    function splitWaferString(raw) {
+      if (!raw) return [''];
+      let s = String(raw).replace(/\r/g, '\n').trim();
+      if (!s) return [''];
+      const rawTokens = s.split(/[\n,，、;；\s\/]+/).filter(Boolean);
+      const tokens = [];
+
+      for (let tok of rawTokens) {
+        if (/^#\d+(?:-\d+)?(?:#\d+(?:-\d+)?)+$/.test(tok)) {
+          const m = tok.match(/#\d+(?:-\d+)?/g);
+          if (m) { tokens.push(...m); continue; }
+        }
+        if (/^[A-Za-z]+\d+(?:[A-Za-z]+\d+)+$/.test(tok)) {
+          const m = tok.match(/[A-Za-z]+\d+/g);
+          if (m) { tokens.push(...m); continue; }
+        }
+        tokens.push(tok);
+      }
+
+      const out = [];
+      let lastPrefix = '';
+      for (let tok of tokens) {
+        if (/^\d+$/.test(tok)) {
+          if (lastPrefix === '#') { out.push('#' + tok); continue; }
+          if (lastPrefix && /^[A-Za-z]+$/.test(lastPrefix)) { out.push(lastPrefix + tok); continue; }
+        }
+        const pMatch = /^(#|[A-Za-z]+)/.exec(tok);
+        if (pMatch) lastPrefix = pMatch[1];
+        out.push(tok);
+      }
+      return out.length ? out : [s];
+    }
+
+    function expandRecordByWafer(rec) {
+      const norm = normalizeRecord(rec);
+      const list = splitWaferString(norm.wafer);
+      if (list.length <= 1) {
+        norm.wafer = (list[0] || '').trim();
+        return [norm];
+      }
+      return list.map((w, idx) => ({
+        ...norm,
+        id: norm.id ? `${norm.id}_${idx + 1}` : '',
+        wafer: w.trim()
+      }));
+    }
+
     function getBizKey(it) {
       const parts = [it.shipDate, it.mask, it.lot, it.wafer].map(x => (x || '').trim().toUpperCase());
       if (parts.every(p => !p)) return `id:${it.id || Math.random()}`;
       return parts.join('|');
     }
 
-    /* ================= 主归档池存储 ================= */
     function loadArchivePoolFromStorage() {
       try {
         const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
         if (raw) {
           const arr = JSON.parse(raw);
-          if (Array.isArray(arr)) {
-            archivePool = arr.map(normalizeRecord);
-          }
+          if (Array.isArray(arr)) archivePool = arr.map(normalizeRecord);
         }
-      } catch (e) {
-        console.warn('读取本地归档池失败:', e);
-        archivePool = [];
-      }
+      } catch (e) { archivePool = []; }
     }
 
     function saveArchivePoolToStorage() {
-      try {
-        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(archivePool));
-      } catch (e) {
-        console.warn('保存本地归档池失败（可能浏览器空间不足）:', e);
-      }
+      try { localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(archivePool)); }
+      catch (e) { console.warn('本地归档池保存失败:', e); }
     }
 
     function mergeIntoArchivePool(records) {
       const map = new Map();
       archivePool.forEach(r => {
-        const n = normalizeRecord(r);
-        map.set(getBizKey(n), n);
+        expandRecordByWafer(r).forEach(n => map.set(getBizKey(n), n));
       });
       records.forEach(r => {
-        const n = normalizeRecord(r);
-        const k = getBizKey(n);
-        const old = map.get(k);
-        const merged = { ...(old || {}), ...n };
-        if (!merged.id && old && old.id) merged.id = old.id;
-        map.set(k, merged);
+        expandRecordByWafer(r).forEach(n => {
+          const k = getBizKey(n);
+          const old = map.get(k);
+          const merged = { ...(old || {}), ...compactRecord(n) };
+          if (!merged.id && old && old.id) merged.id = old.id;
+          map.set(k, merged);
+        });
       });
       archivePool = Array.from(map.values());
     }
@@ -939,41 +882,37 @@
     function dedupeArchivePool() {
       const map = new Map();
       archivePool.forEach(r => {
-        const n = normalizeRecord(r);
-        const k = getBizKey(n);
-        const old = map.get(k);
-        map.set(k, { ...(old || {}), ...n, id: n.id || (old && old.id) || '' });
+        expandRecordByWafer(r).forEach(n => {
+          const k = getBizKey(n);
+          const old = map.get(k);
+          map.set(k, { ...(old || {}), ...compactRecord(n), id: n.id || (old && old.id) || '' });
+        });
       });
       archivePool = Array.from(map.values());
     }
 
-    /* ================= 合并统计（归档池 + 临时历史 + 在线） ================= */
     function getMergedStatsData() {
-      const map = new Map();
+      const candidates = [];
+      archivePool.forEach(r => expandRecordByWafer(r).forEach(n => candidates.push({ rec: n, prio: 1 })));
+      historyArchiveData.forEach(r => expandRecordByWafer(r).forEach(n => candidates.push({ rec: n, prio: 2 })));
+      waferData.forEach(r => expandRecordByWafer(r).forEach(n => candidates.push({ rec: n, prio: 3 })));
+      candidates.sort((a, b) => b.prio - a.prio);
 
-      const put = (raw, prio) => {
-        const it = normalizeRecord(raw);
-        const key = getBizKey(it);
-        if (!map.has(key)) {
-          map.set(key, { ...it, _prio: prio });
-        } else {
-          const old = map.get(key);
-          if (prio >= old._prio) {
-            const merged = { ...old, ...it };
-            if (!merged.id && old.id) merged.id = old.id;
-            map.set(key, { ...merged, _prio: prio });
-          }
-        }
-      };
-
-      archivePool.forEach(r => put(r, 1));
-      historyArchiveData.forEach(r => put(r, 2));
-      waferData.forEach(r => put(r, 3));
-
-      return Array.from(map.values()).map(({ _prio, ...rest }) => rest);
+      const byBiz = new Map();
+      const byId = new Map();
+      const result = [];
+      for (const { rec } of candidates) {
+        const bizKey = getBizKey(rec);
+        const idKey = rec.id ? `id:${rec.id}` : '';
+        if (byBiz.has(bizKey)) continue;
+        if (idKey && byId.has(idKey)) continue;
+        byBiz.set(bizKey, rec);
+        if (idKey) byId.set(idKey, rec);
+        result.push(rec);
+      }
+      return result;
     }
 
-    /* ================= 顶部统计条 ================= */
     function updateStatsBar() {
       const mergedAll = getMergedStatsData();
       const total = mergedAll.length;
@@ -982,8 +921,7 @@
       const yearCount = mergedAll.filter(i => (i.shipDate || '').startsWith(currentYear)).length;
 
       const onlineTotal = waferData.length;
-      const jsonStr = JSON.stringify(waferData);
-      const bytes = new TextEncoder().encode(jsonStr).length;
+      const bytes = new TextEncoder().encode(JSON.stringify(waferData)).length;
       const kb = bytes / 1024;
       const pct = Math.min(100, (kb / 100) * 100);
 
@@ -999,7 +937,7 @@
       document.getElementById('stat-lots').textContent = `${lotSet.size} 个`;
       document.getElementById('stat-year').textContent = `${yearCount} 片`;
       document.getElementById('stat-online-range').textContent = minDate ? `${minDate} ~ ${maxDate}` : '-';
-      document.getElementById('stat-size').textContent = `在线 ${onlineTotal}片 / ${kb.toFixed(1)} KB / 100 KB`;
+      document.getElementById('stat-size').textContent = `在线 ${onlineTotal}片 / ${kb.toFixed(1)} KB`;
       document.getElementById('stat-pct').textContent = `${pct.toFixed(1)}%`;
 
       const fill = document.getElementById('storageFill');
@@ -1007,9 +945,7 @@
       fill.className = 'storage-fill ' + (pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : 'ok');
 
       const sizeEl = document.getElementById('stat-size');
-      if (pct >= 90) sizeEl.style.color = '#cf1322';
-      else if (pct >= 70) sizeEl.style.color = '#d48806';
-      else sizeEl.style.color = '#0958d9';
+      sizeEl.style.color = pct >= 90 ? '#cf1322' : pct >= 70 ? '#d48806' : '#0958d9';
 
       const btnArch = document.getElementById('btn-archive-center');
       if (btnArch) {
@@ -1027,24 +963,8 @@
 
     /* ================= 归档中心 ================= */
     function openArchiveModal() {
-      if (!archiveModalInited) {
-        selectSuggestedQuarters(false);
-        archiveModalInited = true;
-      }
       renderArchiveModal();
       document.getElementById('archiveModal').style.display = 'flex';
-    }
-
-    function selectSuggestedQuarters(shouldRender = true) {
-      const curQ = getCurrentQuarterKey();
-      const groups = groupOnlineByQuarter();
-      selectedQuarters = new Set();
-      Object.keys(groups).forEach(q => {
-        if (q !== '未知' && q < curQ && groups[q].unfinished === 0) {
-          selectedQuarters.add(q);
-        }
-      });
-      if (shouldRender) renderArchiveModal();
     }
 
     function groupOnlineByQuarter() {
@@ -1052,16 +972,7 @@
       waferData.forEach(it => {
         const q = getQuarterKey(it.shipDate);
         if (!groups[q]) {
-          groups[q] = {
-            q,
-            records: [],
-            lotSet: new Set(),
-            done: 0,
-            unfinished: 0,
-            errorOrHold: 0,
-            minDate: '',
-            maxDate: ''
-          };
+          groups[q] = { q, records: [], lotSet: new Set(), done: 0, unfinished: 0, errorOrHold: 0, minDate: '', maxDate: '' };
         }
         const g = groups[q];
         g.records.push(it);
@@ -1078,6 +989,16 @@
       return groups;
     }
 
+    function selectSuggestedQuarters() {
+      const curQ = getCurrentQuarterKey();
+      const groups = groupOnlineByQuarter();
+      selectedQuarters = new Set();
+      Object.keys(groups).forEach(q => {
+        if (q !== '未知' && q < curQ && groups[q].unfinished === 0) selectedQuarters.add(q);
+      });
+      renderArchiveModal();
+    }
+
     function renderArchiveModal() {
       dedupeArchivePool();
       const poolBytes = new TextEncoder().encode(JSON.stringify(archivePool)).length;
@@ -1086,9 +1007,9 @@
       if (archivePool.length) {
         const years = new Set();
         archivePool.forEach(it => { const m = /^(\d{4})/.exec(it.shipDate || ''); if (m) years.add(m[1]); });
-        poolStatus.innerHTML = `主归档池共 <strong>${archivePool.length}</strong> 条（去重后），约 <strong>${poolKb.toFixed(1)} KB</strong>；覆盖年份：${Array.from(years).sort().join('、') || '未知'}`;
+        poolStatus.innerHTML = `主归档池共 <strong>${archivePool.length}</strong> 片/条（拆片去重后），约 <strong>${poolKb.toFixed(1)} KB</strong>；覆盖年份：${Array.from(years).sort().join('、') || '未知'}`;
       } else {
-        poolStatus.innerHTML = `主归档池为空。可先加载之前零散备份，或合并下方勾选季度。`;
+        poolStatus.innerHTML = `主归档池为空。请先把“旧数据备份_2026-12-03.json”或 6 月前备份加载进来。`;
       }
 
       const groups = groupOnlineByQuarter();
@@ -1097,32 +1018,17 @@
         if (b === '未知') return -1;
         return b.localeCompare(a);
       });
-
-      // 清理不存在于在线分组的已选季度
-      Array.from(selectedQuarters).forEach(q => {
-        if (!groups[q]) selectedQuarters.delete(q);
-      });
+      Array.from(selectedQuarters).forEach(q => { if (!groups[q]) selectedQuarters.delete(q); });
 
       const wrap = document.getElementById('quarterTableWrap');
       if (!quarters.length) {
         wrap.innerHTML = '<div style="color:#999;font-size:13px;">暂无在线数据</div>';
       } else {
         let html = `<table class="stat-table">
-          <thead>
-            <tr>
-              <th style="width:36px;">选</th>
-              <th>季度</th>
-              <th>在线出片范围</th>
-              <th>在线片数</th>
-              <th>LOT 数</th>
-              <th>已完成/无需测试</th>
-              <th>未完成/其他</th>
-              <th>Hold/异常</th>
-              <th>估算体积</th>
-            </tr>
-          </thead>
-          <tbody>`;
-
+          <thead><tr>
+            <th style="width:36px;">选</th><th>季度</th><th>在线出片范围</th><th>在线片数</th>
+            <th>LOT 数</th><th>已完成/无需测试</th><th>未完成/其他</th><th>Hold/异常</th><th>估算体积</th>
+          </tr></thead><tbody>`;
         quarters.forEach(q => {
           const g = groups[q];
           const bytes = new TextEncoder().encode(JSON.stringify(g.records)).length;
@@ -1140,7 +1046,6 @@
             <td>${kb.toFixed(1)} KB</td>
           </tr>`;
         });
-
         html += `</tbody></table>`;
         wrap.innerHTML = html;
       }
@@ -1153,8 +1058,8 @@
       const remainKb = Math.max(0, onlineKb - targetKb);
       const remainPct = (remainKb / 100) * 100;
 
-      const preview = document.getElementById('archivePreview');
-      preview.innerHTML = `已勾选 <strong>${selectedQuarters.size}</strong> 个季度，共 <strong>${targetRecords.length}</strong> 片，估算 <strong>${targetKb.toFixed(1)} KB</strong>；合并归档并清理后，在线体积预计约 <strong>${remainKb.toFixed(1)} KB / 100 KB（${remainPct.toFixed(1)}%）</strong>。`;
+      document.getElementById('archivePreview').innerHTML =
+        `已勾选 <strong>${selectedQuarters.size}</strong> 个季度，共 <strong>${targetRecords.length}</strong> 片，估算 <strong>${targetKb.toFixed(1)} KB</strong>；清理后在线预计约 <strong>${remainKb.toFixed(1)} KB / 100 KB（${remainPct.toFixed(1)}%）</strong>。`;
     }
 
     function toggleQuarterSelection(q, checked) {
@@ -1163,27 +1068,56 @@
       renderArchiveModal();
     }
 
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [], cur = '', inQuotes = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i], next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+          else cur += ch;
+        }
+      }
+      if (cur !== '' || row.length > 0) { row.push(cur); rows.push(row); }
+      if (!rows.length) return [];
+      const headers = rows[0].map(h => h.trim());
+      const list = [];
+      for (let r = 1; r < rows.length; r++) {
+        if (!rows[r].some(cell => cell.trim() !== '')) continue;
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (rows[r][idx] || '').trim(); });
+        list.push(obj);
+      }
+      return list;
+    }
+
+    function parseBackupFileContent(fileName, content) {
+      if (fileName.toLowerCase().endsWith('.json')) {
+        const parsed = JSON.parse(content);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && Array.isArray(parsed.record)) return parsed.record;
+        throw new Error('JSON 格式不是数组');
+      }
+      return parseCSV(content);
+    }
+
     function handleArchivePoolImport(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
-
-      let pending = files.length;
-      let addedTotal = 0;
-
+      let pending = files.length, addedTotal = 0;
       files.forEach(file => {
         const reader = new FileReader();
         reader.onload = e => {
           try {
-            const content = e.target.result;
-            let list = [];
-            if (file.name.toLowerCase().endsWith('.json')) {
-              const parsed = JSON.parse(content);
-              if (Array.isArray(parsed)) list = parsed;
-              else if (parsed && Array.isArray(parsed.record)) list = parsed.record;
-              else throw new Error('JSON 格式不是数组');
-            } else {
-              list = parseCSV(content);
-            }
+            const list = parseBackupFileContent(file.name, e.target.result);
             mergeIntoArchivePool(list);
             addedTotal += list.length;
           } catch (err) {
@@ -1195,7 +1129,7 @@
               event.target.value = '';
               renderArchiveModal();
               updateStatsBar();
-              showMsg(`已加载归档文件，原始 ${addedTotal} 条；主归档池现有 ${archivePool.length} 条（去重后）。`, 'success');
+              showMsg(`已加载归档文件，原始 ${addedTotal} 条；主归档池现有 ${archivePool.length} 片/条（拆片去重后）。`, 'success');
             }
           }
         };
@@ -1205,9 +1139,7 @@
 
     function exportMasterArchive() {
       dedupeArchivePool();
-      if (!archivePool.length) {
-        return alert('主归档池为空。请先加载历史备份，或点击“合并勾选季度到归档池”。');
-      }
+      if (!archivePool.length) return alert('主归档池为空。请先加载历史备份或合并勾选季度。');
       const blob = new Blob([JSON.stringify(archivePool, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1219,7 +1151,7 @@
     }
 
     function clearArchivePool() {
-      if (!confirm('确定清空本地主归档池缓存吗？\n\n注意：这不会删除已导出的 JSON 文件，但统计和顶部总片数将不再包含这些归档记录。')) return;
+      if (!confirm('确定清空本地主归档池缓存吗？\n\n不会删除已导出的 JSON 文件。')) return;
       archivePool = [];
       saveArchivePoolToStorage();
       renderArchiveModal();
@@ -1239,4 +1171,575 @@
 
     async function cleanSelectedQuartersFromCloud() {
       const targets = waferData.filter(it => selectedQuarters.has(getQuarterKey(it.shipDate)));
-      if (!targets.length) return alert('勾选的季度没有在线记录可清理
+      if (!targets.length) return alert('勾选的季度没有在线记录可清理');
+
+      mergeIntoArchivePool(targets);
+      saveArchivePoolToStorage();
+
+      const totalKb = (new TextEncoder().encode(JSON.stringify(targets)).length / 1024).toFixed(1);
+      if (!confirm(`⚠️ 即将从云端删除 ${selectedQuarters.size} 个季度共 ${targets.length} 条在线记录（约 ${totalKb} KB）。\n\n这些记录已自动合并到本地主归档池，请稍后务必导出“晶圆历史归档_主库.json”备份。\n\n确定继续吗？`)) return;
+
+      const password = prompt("请输入删除口令：");
+      if (!password) return;
+
+      showMsg('正在清理云端旧数据...', 'success');
+      let deleted = 0;
+      for (const item of targets) {
+        if (!item.id) continue;
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', recordId: item.id, password: password })
+        });
+        if (!res.ok) {
+          let errMsg = `状态码 ${res.status}`;
+          try {
+            const errData = await res.json();
+            if (errData.error || errData.message) errMsg = errData.error || errData.message;
+          } catch (e) {}
+          alert(`❌ 清理中断：已删除 ${deleted} 条，失败原因：${errMsg}`);
+          await loadData();
+          renderArchiveModal();
+          return;
+        }
+        const idx = waferData.findIndex(r => r.id === item.id);
+        if (idx !== -1) waferData.splice(idx, 1);
+        deleted++;
+      }
+      renderTable();
+      updateStatsBar();
+      renderArchiveModal();
+      showMsg(`✅ 云端清理完成，共删除 ${deleted} 条；旧记录已保存在本地主归档池。`, 'success');
+    }
+
+    /* ================= 统计弹窗 ================= */
+    function handleStatsRangeModeChange() {
+      const mode = document.getElementById('statsRangeMode').value;
+      const detail = document.getElementById('statsRangeDetail');
+      const merged = getMergedStatsData();
+
+      if (mode === 'all') {
+        detail.innerHTML = '';
+      } else if (mode === 'year') {
+        const years = Array.from(new Set(merged.map(i => (i.shipDate || '').substring(0, 4)).filter(y => /^\d{4}$/.test(y)))).sort((a, b) => b.localeCompare(a));
+        if (!years.length) years.push(new Date().getFullYear().toString());
+        detail.innerHTML = `<select id="statsYearSelect" onchange="renderStatsModalContent()">${years.map(y => `<option value="${y}">${y} 年</option>`).join('')}</select>`;
+      } else if (mode === 'quarter') {
+        const years = Array.from(new Set(merged.map(i => (i.shipDate || '').substring(0, 4)).filter(y => /^\d{4}$/.test(y)))).sort((a, b) => b.localeCompare(a));
+        if (!years.length) years.push(new Date().getFullYear().toString());
+        detail.innerHTML = `
+          <select id="statsQuarterYear" onchange="renderStatsModalContent()">${years.map(y => `<option value="${y}">${y} 年</option>`).join('')}</select>
+          <select id="statsQuarterSelect" onchange="renderStatsModalContent()">
+            <option value="Q1">Q1 (1-3月)</option><option value="Q2">Q2 (4-6月)</option>
+            <option value="Q3">Q3 (7-9月)</option><option value="Q4">Q4 (10-12月)</option>
+          </select>`;
+      } else {
+        detail.innerHTML = `
+          <input type="date" id="statsStartDate" onchange="renderStatsModalContent()">
+          至
+          <input type="date" id="statsEndDate" onchange="renderStatsModalContent()">`;
+      }
+      renderStatsModalContent();
+    }
+
+    function handleHistoryImport(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      let pending = files.length;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const list = parseBackupFileContent(file.name, e.target.result);
+            historyArchiveData = historyArchiveData.concat(list);
+            historyFileNames.push(file.name);
+          } catch (err) {
+            alert(`读取历史备份失败（${file.name}）：${err.message}`);
+          } finally {
+            pending--;
+            if (pending === 0) {
+              event.target.value = '';
+              updateHistoryStatus();
+              renderStatsModalContent();
+            }
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+
+    function clearHistoryArchive() {
+      historyArchiveData = [];
+      historyFileNames = [];
+      updateHistoryStatus();
+      renderStatsModalContent();
+    }
+
+    function updateHistoryStatus() {
+      const el = document.getElementById('historyStatus');
+      if (!historyArchiveData.length) {
+        el.style.display = 'none';
+        el.textContent = '';
+        return;
+      }
+      el.style.display = 'inline-block';
+      el.textContent = `已加载 ${historyFileNames.length} 个临时历史文件，共 ${historyArchiveData.length} 条原始记录`;
+    }
+
+    function renderStatsModalContent() {
+      const body = document.getElementById('statsModalBody');
+      if (!body) return;
+      const merged = getMergedStatsData();
+      if (!merged.length) {
+        body.innerHTML = '<p style="color:#999;">暂无数据</p>';
+        return;
+      }
+
+      const mode = document.getElementById('statsRangeMode').value;
+      let filtered = merged;
+      let rangeLabel = '全部时间';
+
+      if (mode === 'year') {
+        const y = document.getElementById('statsYearSelect')?.value || new Date().getFullYear().toString();
+        filtered = merged.filter(i => (i.shipDate || '').startsWith(y + '-'));
+        rangeLabel = `${y} 自然年`;
+      } else if (mode === 'quarter') {
+        const y = document.getElementById('statsQuarterYear')?.value || new Date().getFullYear().toString();
+        const q = document.getElementById('statsQuarterSelect')?.value || 'Q1';
+        const qMap = { Q1: ['01','02','03'], Q2: ['04','05','06'], Q3: ['07','08','09'], Q4: ['10','11','12'] };
+        const months = qMap[q] || [];
+        filtered = merged.filter(i => (i.shipDate || '').startsWith(y + '-') && months.includes((i.shipDate || '').substring(5, 7)));
+        rangeLabel = `${y}-${q}`;
+      } else if (mode === 'custom') {
+        const start = document.getElementById('statsStartDate')?.value || '';
+        const end = document.getElementById('statsEndDate')?.value || '';
+        filtered = merged.filter(i => {
+          const d = i.shipDate || '';
+          if (start && d < start) return false;
+          if (end && d > end) return false;
+          return true;
+        });
+        rangeLabel = `${start || '最早'} ~ ${end || '最新'}`;
+      }
+
+      if (!filtered.length) {
+        body.innerHTML = `<p style="color:#999;">时间段 ${esc(rangeLabel)} 内暂无数据</p>`;
+        return;
+      }
+
+      const map = {};
+      filtered.forEach(item => {
+        const date = item.shipDate || '未知日期';
+        const ym = date.length >= 7 ? date.substring(0, 7) : '未知月份';
+        if (!map[ym]) map[ym] = { count: 0, lotSet: new Set(), done: 0, testing: 0, pending: 0, error: 0 };
+        map[ym].count++;
+        map[ym].lotSet.add(`${item.mask || ''}_${item.lot || ''}`);
+        const note = item.testNotes || '';
+        if (classifyTestNote(note) === 'notes-error' || item.status === '测试异常') map[ym].error++;
+        else if (['完成', '报告PPT', '无需测试'].includes(item.status)) map[ym].done++;
+        else if (item.status === '测试中' || item.status === '待分析') map[ym].testing++;
+        else map[ym].pending++;
+      });
+
+      const keys = Object.keys(map).sort((a, b) => b.localeCompare(a));
+      const yearTotals = {};
+      keys.forEach(ym => {
+        const y = ym.substring(0, 4);
+        yearTotals[y] = (yearTotals[y] || 0) + map[ym].count;
+      });
+
+      let html = `<div class="stat-summary" style="background:#fff7e6;border:1px solid #ffe58f;">
+        <div>📅 当前范围：<strong>${esc(rangeLabel)}</strong></div>
+        <div>🌐 当前在线原始：<strong>${waferData.length}</strong> 条</div>
+        <div>🗄️ 主归档池：<strong>${archivePool.length}</strong> 片/条</div>
+        <div>🧩 临时历史原始：<strong>${historyArchiveData.length}</strong> 条</div>
+        <div>🔗 去重展开后该范围：<strong style="color:#d46b08;">${filtered.length}</strong> 片</div>
+      </div>`;
+
+      html += `<div class="stat-summary">`;
+      Object.keys(yearTotals).sort((a, b) => b.localeCompare(a)).forEach(y => {
+        html += `<div>📅 <strong>${esc(y)}年</strong>：共出片 <strong style="color:#0958d9;">${yearTotals[y]}</strong> 片</div>`;
+      });
+      html += `</div>`;
+
+      html += `<table class="stat-table">
+        <thead><tr>
+          <th>月份</th><th>出片片数</th><th>LOT 数</th><th>完成/无需测试</th>
+          <th>测试中</th><th>待测试/其他</th><th>异常/Hold 备注</th>
+        </tr></thead><tbody>`;
+
+      keys.forEach(ym => {
+        const d = map[ym];
+        html += `<tr>
+          <td>${esc(ym)}</td>
+          <td><strong>${d.count}</strong> 片</td>
+          <td>${d.lotSet.size}</td>
+          <td style="color:#389e0d;">${d.done}</td>
+          <td style="color:#1677ff;">${d.testing}</td>
+          <td style="color:#d48806;">${d.pending}</td>
+          <td style="color:#cf1322; font-weight:${d.error ? 600 : 400};">${d.error}</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+      body.innerHTML = html;
+    }
+
+    function openStatsModal() {
+      updateHistoryStatus();
+      const modeEl = document.getElementById('statsRangeMode');
+      const curYear = new Date().getFullYear().toString();
+      if (modeEl.value === 'all') modeEl.value = 'year';
+      document.getElementById('statsModal').style.display = 'flex';
+      handleStatsRangeModeChange();
+      const ySel = document.getElementById('statsYearSelect');
+      if (ySel && Array.from(ySel.options).some(o => o.value === curYear)) {
+        ySel.value = curYear;
+        renderStatsModalContent();
+      }
+    }
+
+    /* ================= 导出 ================= */
+    function exportCSV() {
+      if (!waferData.length) return alert('暂无在线数据可导出');
+      const headers = [
+        '出片时间', 'MASK', 'LOT', 'WAFER', 'PIE负责人', '测试报告',
+        '测试情况', '晶圆状态', 'remarks', '测试内容', '预期完成',
+        'LOT报告', '测试时间', '测试负责人', '是否划片', '存放位置', '完成时间', '紧急程度', 'id'
+      ];
+      const rows = waferData.map(it => [
+        it.shipDate || '', it.mask || '', it.lot || '', it.wafer || '', it.pieName || '',
+        it.testerReport || '', it.testNotes || '', it.status || '', it.remarks || '',
+        it.testReq || '', it.expectedDate || '', it.pieReport || '', it.testStartDate || '',
+        it.testerName || '', it.isCut || '', it.location || '', it.testEndDate || '',
+        it.urgency || '', it.id || ''
+      ]);
+      const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      a.href = url;
+      a.download = `晶圆流转记录_${dateStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      if (!waferData.length) return alert('暂无在线数据可备份');
+      const blob = new Blob([JSON.stringify(waferData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      a.href = url;
+      a.download = `晶圆流转备份_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ================= 原有更新/修改/删除 ================= */
+    async function submitUpdate() {
+      try {
+        const recordId = document.getElementById('upd-record-id').value;
+        if (!recordId) return alert("数据异常：缺少唯一ID，无法更新");
+
+        const updatedFields = {
+          testerName: document.getElementById('upd-testerName').value.trim(),
+          status: document.getElementById('upd-status').value,
+          isCut: document.getElementById('upd-isCut').value,
+          testStartDate: document.getElementById('upd-startDate').value,
+          testEndDate: document.getElementById('upd-endDate').value,
+          location: document.getElementById('upd-location').value,
+          testNotes: document.getElementById('upd-notes').value.trim(),
+          testerReport: document.getElementById('upd-testerReport').value.trim()
+        };
+
+        const index = waferData.findIndex(r => r.id === recordId);
+        if (index !== -1) {
+          Object.assign(waferData[index], updatedFields);
+          waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+          renderTable();
+        }
+
+        closeModal('updateModal');
+        showMsg('测试进度更新成功', 'success');
+
+        fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'update', recordId: recordId, updatedData: updatedFields })
+        }).catch(e => {
+          console.error(e);
+          alert('后台同步失败，请刷新页面确认数据！');
+        });
+      } catch (err) {
+        alert("发生错误：" + err.message);
+      }
+    }
+
+    async function submitPieEdit() {
+      const btn = document.getElementById('btn-save-pie-edit');
+      const oldText = btn ? btn.innerText : '保存修改';
+      try {
+        const recordId = document.getElementById('edit-pie-record-id').value;
+        if (!recordId) return alert("数据异常：缺少唯一ID");
+
+        const index = waferData.findIndex(r => r.id === recordId);
+        if (index === -1) return alert("在本地找不到该记录，请刷新页面后重试！");
+
+        const originalRecord = waferData[index];
+        const cleanStr = (str) => (str ? str.toString().replace(/[\u200B-\u200D\uFEFF\x00-\x1F\x7F]/g, '').trim() : '');
+
+        const rawWaferInput = cleanStr(document.getElementById('edit-pie-wafer').value);
+        const mask = cleanStr(document.getElementById('edit-pie-mask').value);
+        const lot = cleanStr(document.getElementById('edit-pie-lot').value);
+        const shipDate = document.getElementById('edit-pie-shipDate').value;
+        const pieName = cleanStr(document.getElementById('edit-pie-name').value);
+        const remarks = cleanStr(document.getElementById('edit-pie-remarks').value);
+        const testReq = cleanStr(document.getElementById('edit-pie-testReq').value);
+        const pieReport = cleanStr(document.getElementById('edit-pie-report').value);
+        const urgency = document.getElementById('edit-pie-urgency').value;
+        const expectedDate = document.getElementById('edit-pie-expectedDate').value;
+
+        if (!rawWaferInput || !mask || !lot || !shipDate || !pieName || !remarks || !testReq || !expectedDate) {
+          alert("请填写所有带 * 的必填项！");
+          return;
+        }
+
+        let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+        if (waferList.length === 1 && rawWaferInput.includes('-')) waferList = [rawWaferInput];
+
+        const updatedFields = { mask, lot, shipDate, pieName, remarks, testReq, pieReport, urgency, expectedDate };
+        let recordsToAdd = [];
+        if (waferList.length > 1) {
+          waferList.forEach((waferPiece, i) => {
+            recordsToAdd.push(compactRecord({
+              ...originalRecord,
+              ...updatedFields,
+              id: Date.now().toString() + i + Math.random().toString(36).substring(2, 5),
+              wafer: cleanStr(waferPiece)
+            }));
+          });
+        } else {
+          recordsToAdd.push(compactRecord({
+            ...originalRecord,
+            ...updatedFields,
+            wafer: cleanStr(waferList[0] || rawWaferInput)
+          }));
+        }
+
+        if (waferList.length > 1) {
+          waferData.splice(index, 1);
+          recordsToAdd.forEach(r => waferData.push(r));
+        } else {
+          Object.assign(waferData[index], updatedFields);
+          waferData[index].wafer = cleanStr(waferList[0] || rawWaferInput);
+        }
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        renderTable();
+        updateStatsBar();
+        showMsg('正在保存...', 'success');
+
+        if (btn) { btn.innerText = '保存中...'; btn.disabled = true; }
+
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ action: 'edit_wafer', recordId: recordId, recordsToAdd: recordsToAdd })
+        });
+        if (!res.ok) {
+          let errMsg = `状态码: ${res.status}`;
+          try { const errData = await res.json(); if (errData.error || errData.message) errMsg += ` - ${errData.error || errData.message}`; } catch (e) {}
+          throw new Error(errMsg);
+        }
+        closeModal('pieEditModal');
+        showMsg('拆分修改成功，已彻底同步云端！', 'success');
+        loadData();
+      } catch (err) {
+        alert("❌ 保存失败！\n" + err.message);
+        loadData();
+      } finally {
+        if (btn) { btn.innerText = oldText; btn.disabled = false; }
+      }
+    }
+
+    async function deleteRecord(index) {
+      try {
+        const item = waferData[index];
+        if (!item) return alert("找不到该记录");
+        const recordId = item.id;
+        const confirmMsg = `⚠️ 警告：确定要删除以下这条记录吗？此操作不可逆！\n\nMASK: ${item.mask}\nLOT: ${item.lot}\nWAFER: ${item.wafer}`;
+        if (!confirm(confirmMsg)) return;
+        const password = prompt("请输入删除口令：");
+        if (!password) return;
+        showMsg('正在验证口令...', 'success');
+
+        const res = await fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', recordId: recordId, password: password })
+        });
+        if (!res.ok) {
+          if (res.status === 403) {
+            const errData = await res.json();
+            throw new Error(errData.error || '口令错误');
+          }
+          throw new Error(`服务器错误: ${res.status}`);
+        }
+        const realIndex = waferData.findIndex(r => r.id === recordId);
+        if (realIndex !== -1) waferData.splice(realIndex, 1);
+        renderTable();
+        updateStatsBar();
+        showMsg('记录已成功删除', 'success');
+      } catch (err) {
+        alert("❌ 删除失败！\n" + err.message);
+      }
+    }
+
+    function openUpdateModal(index) {
+      const item = waferData[index];
+      document.getElementById('upd-record-id').value = item.id;
+      document.getElementById('upd-testerName').value = item.testerName || '';
+      document.getElementById('upd-status').value = item.status || '待测试';
+      document.getElementById('upd-isCut').value = item.isCut || '';
+      document.getElementById('upd-startDate').value = item.testStartDate || '';
+      document.getElementById('upd-endDate').value = item.testEndDate || '';
+      document.getElementById('upd-testerReport').value = item.testerReport || '';
+
+      const locSelect = document.getElementById('upd-location');
+      Array.from(locSelect.options).forEach(opt => {
+        if (opt.value !== "" && !fixedLocations.includes(opt.value)) opt.remove();
+      });
+      if (item.location && !Array.from(locSelect.options).some(opt => opt.value === item.location)) {
+        const newOpt = document.createElement('option');
+        newOpt.value = item.location;
+        newOpt.textContent = item.location + " (历史)";
+        locSelect.appendChild(newOpt);
+      }
+      locSelect.value = item.location || '';
+      document.getElementById('upd-notes').value = item.testNotes || '';
+      document.getElementById('updateModal').style.display = 'flex';
+    }
+
+    function openPieEditModal(index) {
+      const item = waferData[index];
+      document.getElementById('edit-pie-record-id').value = item.id;
+      document.getElementById('edit-pie-mask').value = item.mask || '';
+      document.getElementById('edit-pie-lot').value = item.lot || '';
+      document.getElementById('edit-pie-wafer').value = item.wafer || '';
+      document.getElementById('edit-pie-shipDate').value = item.shipDate || '';
+      document.getElementById('edit-pie-name').value = item.pieName || '';
+      document.getElementById('edit-pie-remarks').value = item.remarks || '';
+      document.getElementById('edit-pie-testReq').value = item.testReq || '';
+      document.getElementById('edit-pie-report').value = item.pieReport || '';
+      document.getElementById('edit-pie-urgency').value = item.urgency || '正常';
+      document.getElementById('edit-pie-expectedDate').value = item.expectedDate || '';
+      document.getElementById('pieEditModal').style.display = 'flex';
+    }
+
+    async function submitPIE() {
+      try {
+        const rawWaferInput = document.getElementById('pie-wafer').value.trim();
+        if (!rawWaferInput) return showMsg('请填写 WAFER', 'error');
+
+        let waferList = rawWaferInput.split(/[,，\s]+/).filter(w => w !== '');
+        if (waferList.length === 1 && rawWaferInput.includes('-')) waferList = [rawWaferInput];
+
+        const expectedDate = document.getElementById('pie-expectedDate').value;
+        if (!expectedDate) return showMsg('请选择预期完成时间', 'error');
+
+        const baseRecord = {
+          mask: document.getElementById('pie-mask').value.trim(),
+          lot: document.getElementById('pie-lot').value.trim(),
+          remarks: document.getElementById('pie-remarks').value.trim(),
+          testReq: document.getElementById('pie-testReq').value.trim(),
+          shipDate: document.getElementById('pie-shipDate').value,
+          pieName: document.getElementById('pie-name').value.trim(),
+          pieReport: document.getElementById('pie-report').value.trim(),
+          urgency: document.getElementById('pie-urgency').value,
+          expectedDate: expectedDate,
+          status: '待测试'
+        };
+        if (!baseRecord.mask || !baseRecord.lot || !baseRecord.shipDate || !baseRecord.pieName || !baseRecord.remarks || !baseRecord.testReq) {
+          return showMsg('请填写所有带 * 的必填项', 'error');
+        }
+
+        const recordsToAdd = waferList.map((waferPiece, index) => compactRecord({
+          ...baseRecord,
+          id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5),
+          wafer: waferPiece
+        }));
+
+        recordsToAdd.forEach(r => waferData.push(r));
+        waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+        expandedGroups.add(`${baseRecord.mask}_${baseRecord.lot}`);
+        renderTable();
+        updateStatsBar();
+        showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
+        ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
+        switchTab('tester');
+
+        fetch(API_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'add', recordsToAdd: recordsToAdd })
+        }).catch(e => {
+          console.error(e);
+          alert('后台同步失败，请刷新页面确认数据！');
+        });
+      } catch (err) {
+        alert("发生错误：" + err.message);
+      }
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    async function handleBatchImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('batchStatus');
+      statusEl.textContent = '正在读取文件...';
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const items = JSON.parse(e.target.result);
+          if (!Array.isArray(items)) throw new Error('JSON 文件必须是数组格式');
+          const newItems = [];
+          items.forEach(it => {
+            expandRecordByWafer(it).forEach(n => {
+              newItems.push(compactRecord({ ...n, id: n.id || (Date.now().toString() + Math.random().toString(36).substring(2, 6)) }));
+            });
+          });
+          newItems.forEach(it => waferData.push(it));
+          waferData.sort((a, b) => (b.shipDate || '').localeCompare(a.shipDate || ''));
+          renderTable();
+          updateStatsBar();
+          statusEl.textContent = `🎉 导入成功！已提交 ${newItems.length} 条记录。`;
+          statusEl.style.color = 'green';
+
+          fetch(API_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'add', recordsToAdd: newItems })
+          }).then(res => {
+            if (!res.ok) throw new Error();
+            statusEl.textContent = `✅ 云端保存成功！`;
+          }).catch(() => {
+            statusEl.textContent = `❌ 云端保存失败，请刷新重试`;
+            statusEl.style.color = 'red';
+          });
+        } catch (err) {
+          statusEl.textContent = `❌ 导入失败: ${err.message}`;
+          statusEl.style.color = 'red';
+        }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
