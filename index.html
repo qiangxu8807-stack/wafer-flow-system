@@ -49,12 +49,24 @@
     th, td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
     th { background: #fafafa; font-weight: 600; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
 
-    th:nth-child(1) { width: 130px; } th:nth-child(2) { width: 140px; } th:nth-child(3) { width: 125px; }
-    th:nth-child(4) { width: 105px; } th:nth-child(5) { width: 95px; } th:nth-child(6) { width: 150px; }
-    th:nth-child(7) { width: 220px; } th:nth-child(8) { width: 120px; } th:nth-child(9) { width: 140px; }
-    th:nth-child(10) { width: 140px; } th:nth-child(11) { width: 115px; } th:nth-child(12) { width: 150px; }
-    th:nth-child(13) { width: 105px; } th:nth-child(14) { width: 95px; } th:nth-child(15) { width: 75px; }
-    th:nth-child(16) { width: 105px; } th:nth-child(17) { width: 105px; } th:nth-child(18) { width: 155px; }
+    th:nth-child(1) { width: 130px; }
+    th:nth-child(2) { width: 140px; }
+    th:nth-child(3) { width: 125px; }
+    th:nth-child(4) { width: 105px; }
+    th:nth-child(5) { width: 95px; }
+    th:nth-child(6) { width: 150px; }
+    th:nth-child(7) { width: 220px; }
+    th:nth-child(8) { width: 120px; }
+    th:nth-child(9) { width: 140px; }
+    th:nth-child(10) { width: 140px; }
+    th:nth-child(11) { width: 115px; }
+    th:nth-child(12) { width: 150px; }
+    th:nth-child(13) { width: 105px; }
+    th:nth-child(14) { width: 95px; }
+    th:nth-child(15) { width: 75px; }
+    th:nth-child(16) { width: 105px; }
+    th:nth-child(17) { width: 105px; }
+    th:nth-child(18) { width: 155px; }
 
     .group-header { background-color: #f9fbfd; cursor: pointer; transition: background 0.2s; border-left: 4px solid #1677ff; }
     .group-header:hover { background-color: #e6f4ff; }
@@ -89,7 +101,21 @@
     .exp-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
     .exp-red { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
 
-    .test-notes-box { display: inline-block; max-width: 100%; background-color: #fafafa; border-left: 3px solid #1677ff; padding: 4px 8px; border-radius: 4px; font-size: 12px; line-height: 1.45; color: #333; white-space: pre-wrap; word-break: break-word; text-align: left; vertical-align: top; }
+    .test-notes-box {
+      display: inline-block;
+      max-width: 100%;
+      background-color: #fafafa;
+      border-left: 3px solid #1677ff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #333;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-align: left;
+      vertical-align: top;
+    }
     .test-notes-box.notes-normal { background: #f6ffed; border-left-color: #52c41a; color: #237804; }
     .test-notes-box.notes-error { background: #fff1f0; border-left-color: #cf1322; color: #a8071a; font-weight: 600; }
     .test-notes-box.notes-hold { background: #fff0f6; border-left-color: #eb2f96; color: #c41d7f; font-weight: 600; }
@@ -136,8 +162,8 @@
     <h1>💻 SITRI-SIPH 晶圆流转系统</h1>
 
     <div class="tabs">
-      <div class="tab admin-only admin-locked" data-target="pie" onclick="switchTab('pie')">📦 PIE 出货登记</div>
-      <div class="tab active" data-target="tester" onclick="switchTab('tester')">🔬 实验室流转看板</div>
+      <div class="tab active" data-target="pie" onclick="switchTab('pie')">📦 PIE 出货登记</div>
+      <div class="tab" data-target="tester" onclick="switchTab('tester')">🔬 实验室流转看板</div>
     </div>
 
     <div class="stats-bar" id="statsBar">
@@ -156,16 +182,17 @@
         <button class="btn-sm admin-only admin-locked" onclick="exportAllMergedExcel()">📊 导出全量Excel</button>
         <button class="btn-sm admin-only admin-locked" onclick="exportCSV()">⬇️ 导出在线CSV</button>
         <button class="btn-sm admin-only admin-locked" onclick="exportJSON()">💾 备份在线JSON</button>
-        <button class="btn-sm btn-logout" id="btn-logout" onclick="doLogout()">退出登录</button>
+        <button class="btn-sm btn-logout" id="btn-logout" onclick="handleLoginButton()">🔐 登录</button>
       </div>
     </div>
 
     <div id="msg" class="message"></div>
 
-    <div id="tab-pie" class="content admin-only admin-locked">
-      <div class="import-box">
+    <!-- PIE 出货登记：免密 -->
+    <div id="tab-pie" class="content active">
+      <div class="import-box admin-only admin-locked">
         <div>
-          <label>📦 批量导入历史数据（仅首次导入在线）</label>
+          <label>📦 批量导入历史数据（管理员，仅首次导入在线）</label>
           <input type="file" id="batchFile" accept=".json" style="display: block; margin-top: 10px;" onchange="handleBatchImport(event)">
           <div id="batchStatus" style="margin-top: 8px; font-size: 13px; color: #555;"></div>
         </div>
@@ -202,7 +229,8 @@
       </div>
     </div>
 
-    <div id="tab-tester" class="content active">
+    <!-- 实验室流转看板：需登录 -->
+    <div id="tab-tester" class="content">
       <div class="search-bar">
         <input type="text" id="searchInput" placeholder="🔍 搜索 MASK、LOT、WAFER、存放位置、状态、负责人或备注..." oninput="handleSearch()">
         <button onclick="clearSearch()">清空</button>
@@ -220,13 +248,14 @@
             </tr>
           </thead>
           <tbody id="tester-tbody">
-            <tr><td colspan="18" style="text-align:center; color:#999;">请先登录...</td></tr>
+            <tr><td colspan="18" style="text-align:center; color:#999;">登录后查看看板...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <!-- 测试更新 -->
   <div class="modal" id="updateModal">
     <div class="modal-content">
       <h2>更新测试进度</h2>
@@ -256,6 +285,7 @@
     </div>
   </div>
 
+  <!-- 修改PIE信息：仅管理员 -->
   <div class="modal" id="pieEditModal">
     <div class="modal-content">
       <h2>修改登记信息 (PIE)</h2>
@@ -285,6 +315,7 @@
     </div>
   </div>
 
+  <!-- 按期归档：仅管理员 -->
   <div class="modal" id="archiveModal">
     <div class="modal-content" style="max-width: 980px;">
       <h2>🗄️ 按期归档与容量瘦身（服务端归档库）</h2>
@@ -337,6 +368,7 @@
     </div>
   </div>
 
+  <!-- 统计：仅管理员 -->
   <div class="modal" id="statsModal">
     <div class="modal-content" style="max-width: 920px;">
       <h2>📊 年度 / 季度 / 时间段出片统计</h2>
@@ -373,15 +405,17 @@
     </div>
   </div>
 
+  <!-- 登录弹窗 -->
   <div class="modal" id="loginModal" style="z-index:2000;">
     <div class="modal-content" style="max-width:420px;">
       <h2>🔐 系统登录</h2>
-      <div style="font-size:13px;color:#666;margin-bottom:12px;">
+      <div id="loginTip" style="font-size:13px;color:#666;margin-bottom:12px;">
         管理员请输入管理员口令；实验室测试人员请输入测试口令。
       </div>
       <input type="password" id="loginPassword" placeholder="请输入口令" style="width:100%;"
              onkeydown="if(event.key==='Enter')doLogin()">
       <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('loginModal')">取消</button>
         <button onclick="doLogin()">登录</button>
       </div>
     </div>
@@ -400,6 +434,7 @@
     let isAdmin = false;
     let currentSearch = '';
     let expandedGroups = new Set();
+    let pendingTab = '';
 
     const fixedLocations = ["2F氮气柜", "返回fab", "FIB", "交给Owner", "寄出"];
     for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
@@ -409,7 +444,12 @@
     for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
 
     function esc(str) {
-      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
     function compactRecord(obj) {
       const out = {};
@@ -459,17 +499,122 @@
         opt.textContent = loc;
         locSelect.appendChild(opt);
       });
+
       document.getElementById('pie-shipDate').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
       document.getElementById('pie-urgency').addEventListener('change', () => calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate'));
       document.getElementById('edit-pie-shipDate').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
       document.getElementById('edit-pie-urgency').addEventListener('change', () => calcExpectedDate('edit-pie-shipDate', 'edit-pie-urgency', 'edit-pie-expectedDate'));
+
       document.getElementById('pie-shipDate').valueAsDate = new Date();
       calcExpectedDate('pie-shipDate', 'pie-urgency', 'pie-expectedDate');
+
       checkAuth();
     });
 
+    async function checkAuth() {
+      try {
+        const res = await fetch(`${API_URL}?action=me&_t=${Date.now()}`, { credentials: 'same-origin' });
+        const j = await res.json();
+        currentRole = j.role || '';
+        isAdmin = !!j.isAdmin;
+        applyRoleUI();
+        if (currentRole) {
+          await loadData();
+          if (isAdmin) {
+            await loadArchiveFromServer();
+            renderTable();
+            updateStatsBar();
+          }
+        }
+      } catch (e) {
+        console.warn('checkAuth失败:', e);
+      }
+    }
+
+    function applyRoleUI() {
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('admin-locked', !isAdmin));
+
+      const totalLabel = document.getElementById('stat-total-label');
+      const yearLabel = document.getElementById('stat-year-label');
+      if (totalLabel) totalLabel.textContent = isAdmin ? '总片数(含归档)' : '在线总片数';
+      if (yearLabel) yearLabel.textContent = isAdmin ? '今年出片(含归档)' : '今年出片(在线)';
+
+      const btnLogout = document.getElementById('btn-logout');
+      if (btnLogout) {
+        if (currentRole === 'admin') btnLogout.textContent = '👑 管理员 · 退出';
+        else if (currentRole === 'tester') btnLogout.textContent = '🔬 测试员 · 退出';
+        else btnLogout.textContent = '🔐 登录';
+      }
+
+      if (!currentRole) {
+        document.getElementById('tester-tbody').innerHTML =
+          '<tr><td colspan="18" style="text-align:center;color:#999;">登录后查看看板</td></tr>';
+        ['stat-total','stat-lots','stat-year','stat-online-range','stat-size','stat-pct'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '-';
+        });
+        const fill = document.getElementById('storageFill');
+        if (fill) fill.style.width = '0%';
+      }
+    }
+
+    function handleLoginButton() {
+      if (currentRole) doLogout();
+      else {
+        pendingTab = '';
+        showLoginModal();
+      }
+    }
+
+    function showLoginModal(tip = '') {
+      const tipEl = document.getElementById('loginTip');
+      if (tipEl) tipEl.textContent = tip || '管理员请输入管理员口令；实验室测试人员请输入测试口令。';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginModal').style.display = 'flex';
+    }
+
+    async function doLogin() {
+      const pw = document.getElementById('loginPassword').value;
+      if (!pw) return;
+      try {
+        const r = await apiPost('login', { password: pw });
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginModal').style.display = 'none';
+        currentRole = r.role || '';
+        isAdmin = !!r.isAdmin;
+        applyRoleUI();
+        await loadData();
+        if (isAdmin) await loadArchiveFromServer();
+        if (pendingTab) {
+          const t = pendingTab;
+          pendingTab = '';
+          switchTab(t);
+        }
+        showMsg(`登录成功：${isAdmin ? '管理员' : '测试员'}`, 'success');
+      } catch (e) {
+        alert(e.message || '登录失败');
+      }
+    }
+
+    async function doLogout() {
+      await apiPost('logout').catch(() => {});
+      currentRole = '';
+      isAdmin = false;
+      waferData = [];
+      serverArchive = [];
+      currentSearch = '';
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl) searchEl.value = '';
+      applyRoleUI();
+      switchTab('pie');
+    }
+
     function switchTab(tabName) {
-      if (tabName === 'pie' && !isAdmin) return;
+      if (tabName === 'tester' && !currentRole) {
+        pendingTab = 'tester';
+        showLoginModal('查看实验室流转看板需要登录');
+        return;
+      }
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
       const tabEl = document.querySelector(`.tab[data-target="${tabName}"]`);
@@ -486,90 +631,16 @@
       setTimeout(() => el.className = 'message', 3000);
     }
 
-    async function checkAuth() {
-      try {
-        const res = await fetch(`${API_URL}?action=me&_t=${Date.now()}`, { credentials: 'same-origin' });
-        const j = await res.json();
-        isAdmin = !!j.isAdmin;
-        currentRole = j.role || '';
-        if (!j.authenticated) {
-          applyRoleUI();
-          document.getElementById('tester-tbody').innerHTML = '<tr><td colspan="18" style="text-align:center;color:#999;">请先登录</td></tr>';
-          document.getElementById('loginModal').style.display = 'flex';
-          return;
-        }
-        document.getElementById('loginModal').style.display = 'none';
-        applyRoleUI();
-        await loadData();
-        if (isAdmin) {
-          await loadArchiveFromServer();
-          renderTable();
-          updateStatsBar();
-        }
-      } catch (e) {
-        alert('连接服务失败：' + e.message);
-      }
-    }
-
-    function applyRoleUI() {
-      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('admin-locked', !isAdmin));
-      const pieTab = document.querySelector('.tab[data-target="pie"]');
-      const pieContent = document.getElementById('tab-pie');
-      if (pieTab) pieTab.classList.toggle('admin-locked', !isAdmin);
-      if (pieContent) pieContent.classList.toggle('admin-locked', !isAdmin);
-
-      const btnLogout = document.getElementById('btn-logout');
-      if (btnLogout) btnLogout.textContent = isAdmin ? '👑 管理员 · 退出' : (currentRole === 'tester' ? '🔬 测试员 · 退出' : '退出登录');
-
-      const totalLabel = document.getElementById('stat-total-label');
-      const yearLabel = document.getElementById('stat-year-label');
-      if (totalLabel) totalLabel.textContent = isAdmin ? '总片数(含归档)' : '在线总片数';
-      if (yearLabel) yearLabel.textContent = isAdmin ? '今年出片(含归档)' : '今年出片(在线)';
-
-      if (!isAdmin) {
-        const pieContentEl = document.getElementById('tab-pie');
-        if (pieContentEl && pieContentEl.classList.contains('active')) {
-          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-          document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
-          document.querySelector('.tab[data-target="tester"]')?.classList.add('active');
-          document.getElementById('tab-tester')?.classList.add('active');
-        }
-      }
-    }
-
-    async function doLogin() {
-      const pw = document.getElementById('loginPassword').value;
-      if (!pw) return;
-      try {
-        const r = await apiPost('login', { password: pw });
-        document.getElementById('loginPassword').value = '';
-        isAdmin = !!r.isAdmin;
-        currentRole = r.role || '';
-        document.getElementById('loginModal').style.display = 'none';
-        await checkAuth();
-      } catch (e) {
-        alert(e.message || '登录失败');
-      }
-    }
-
-    async function doLogout() {
-      await apiPost('logout').catch(() => {});
-      isAdmin = false;
-      currentRole = '';
-      waferData = [];
-      serverArchive = [];
-      applyRoleUI();
-      document.getElementById('tester-tbody').innerHTML = '<tr><td colspan="18" style="text-align:center;color:#999;">请先登录</td></tr>';
-      document.getElementById('loginModal').style.display = 'flex';
-    }
-
     async function loadData() {
+      if (!currentRole) return;
       const tbody = document.getElementById('tester-tbody');
       tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">加载中...</td></tr>';
       try {
         const res = await fetch(`${API_URL}?_t=${Date.now()}`, { credentials: 'same-origin' });
         if (res.status === 401) {
-          document.getElementById('loginModal').style.display = 'flex';
+          currentRole = '';
+          isAdmin = false;
+          applyRoleUI();
           tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">请先登录</td></tr>';
           return;
         }
@@ -685,6 +756,7 @@
     }
 
     function renderTable() {
+      if (!currentRole) return;
       const tbody = document.getElementById('tester-tbody');
       if (!waferData || waferData.length === 0) {
         tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; color:#999;">暂无流转记录</td></tr>';
@@ -923,6 +995,7 @@
     }
 
     function updateStatsBar() {
+      if (!currentRole) return;
       const mergedAll = isAdmin ? getMergedStatsData() : waferData;
       const total = mergedAll.length;
       const lotSet = new Set(mergedAll.map(i => `${i.mask || ''}_${i.lot || ''}`));
@@ -1026,7 +1099,6 @@
         cols.forEach(([, getter], idx) => {
           const val = getter(it);
           let cls = '';
-          if (idx < 6) cls += ' mso-number-format-text';
           if (idx === 0 && loc) cls += ' loc-ok';
           if (idx === 1) {
             if (st === 'Hold' || st === '测试异常') cls += ' st-hold';
@@ -1115,7 +1187,7 @@
       showMsg('已导出服务端主归档 JSON', 'success');
     }
 
-    /* ================= 归档中心（服务端） ================= */
+    /* ================= 归档中心 ================= */
     async function openArchiveModal() {
       if (!isAdmin) return alert('需要管理员权限');
       await loadArchiveFromServer();
@@ -1348,7 +1420,7 @@
       }
     }
 
-    /* ================= 统计弹窗 ================= */
+    /* ================= 统计 ================= */
     async function openStatsModal() {
       if (!isAdmin) return alert('需要管理员权限');
       await loadArchiveFromServer();
@@ -1413,6 +1485,7 @@
       return filtered;
     }
     function handleHistoryImport(event) {
+      if (!isAdmin) return;
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
       let pending = files.length;
@@ -1510,8 +1583,9 @@
       body.innerHTML = html;
     }
 
-    /* ================= 原有业务操作（走后端） ================= */
+    /* ================= 业务操作 ================= */
     async function submitUpdate() {
+      if (!currentRole) return alert('请先登录');
       try {
         const recordId = document.getElementById('upd-record-id').value;
         if (!recordId) return alert("缺少唯一ID");
@@ -1611,6 +1685,7 @@
     }
 
     function openUpdateModal(index) {
+      if (!currentRole) return alert('请先登录');
       const item = waferData[index];
       document.getElementById('upd-record-id').value = item.id;
       document.getElementById('upd-testerName').value = item.testerName || '';
@@ -1652,7 +1727,6 @@
     }
 
     async function submitPIE() {
-      if (!isAdmin) return alert('需要管理员权限');
       try {
         const rawWaferInput = document.getElementById('pie-wafer').value.trim();
         if (!rawWaferInput) return showMsg('请填写 WAFER', 'error');
@@ -1670,25 +1744,21 @@
           pieName: document.getElementById('pie-name').value.trim(),
           pieReport: document.getElementById('pie-report').value.trim(),
           urgency: document.getElementById('pie-urgency').value,
-          expectedDate: expectedDate,
-          status: '待测试'
+          expectedDate
         };
         if (!baseRecord.mask || !baseRecord.lot || !baseRecord.shipDate || !baseRecord.pieName || !baseRecord.remarks || !baseRecord.testReq) {
           return showMsg('请填写所有带 * 的必填项', 'error');
         }
-        const recordsToAdd = waferList.map((waferPiece, index) => compactRecord({
-          ...baseRecord,
-          id: Date.now().toString() + index + Math.random().toString(36).substring(2, 5),
-          wafer: waferPiece
-        }));
-        await apiPost('add', { recordsToAdd });
-        expandedGroups.add(`${baseRecord.mask}_${baseRecord.lot}`);
-        showMsg(`提交成功，已录入 ${waferList.length} 片`, 'success');
-        ['pie-mask', 'pie-lot', 'pie-wafer', 'pie-remarks', 'pie-testReq', 'pie-report'].forEach(id => document.getElementById(id).value = '');
-        switchTab('tester');
-        await loadData();
+        const recordsToAdd = waferList.map(wafer => ({ ...baseRecord, wafer }));
+        const j = await apiPost('pie_add', { recordsToAdd });
+        showMsg(`提交成功，已录入 ${j.added} 片`, 'success');
+        ['pie-mask','pie-lot','pie-wafer','pie-remarks','pie-testReq','pie-report'].forEach(id => document.getElementById(id).value = '');
+        if (currentRole) {
+          expandedGroups.add(`${baseRecord.mask}_${baseRecord.lot}`);
+          await loadData();
+        }
       } catch (err) {
-        alert("发生错误：" + err.message);
+        alert('登记失败：' + err.message);
       }
     }
 
