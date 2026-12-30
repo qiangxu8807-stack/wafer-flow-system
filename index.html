@@ -398,7 +398,7 @@
   <script>
     const API_URL = '/api/jsonbin';
     const ARCHIVE_STORAGE_KEY = 'siph_wafer_master_archive_v1';
-    const FINISHED = ['完成', '报告PPT', '无需测试'];
+    const FINISHED = ['完成', '报告PPT', "交给Owner", '无需测试'];
 
     let waferData = [];
     let currentSearch = '';
@@ -412,12 +412,12 @@
     let isAdmin = false;
     let adminPassword = '';
 
-    const fixedLocations = ["2F氮气柜", "返回fab", "FIB", "交给Owner", "寄出"];
+    const fixedLocations = ["2F氮气柜", "返回fab", "FIB",  "寄出"];
     for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
     for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-02架-0${i}层`);
     for (let i = 1; i <= 5; i++) fixedLocations.push(`C区-03架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-01架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`E区-02架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`E区-01架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`E区-02架-0${i}层`);
 
     function esc(str) {
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
