@@ -412,12 +412,21 @@
     let isAdmin = false;
     let adminPassword = '';
 
-    const fixedLocations = ["2F氮气柜", "返回fab", "FIB",  "寄出"];
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-01架-0${i}层`);
-    for (let i = 1; i <= 3; i++) fixedLocations.push(`D区-02架-0${i}层`);
-    for (let i = 1; i <= 5; i++) fixedLocations.push(`C区-03架-0${i}层`);
+    const fixedLocations = ["2F氮气柜", "返回fab", "FIB", "B#12F", "寄出"];
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`B区-01架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`B区-02架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`A区-01架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`A区-02架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`A区-03架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-01架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-02架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-03架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-04架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-05架-0${i}层`);
+    for (let i = 1; i <= 4; i++) fixedLocations.push(`D区-06架-0${i}层`);
     for (let i = 1; i <= 4; i++) fixedLocations.push(`E区-01架-0${i}层`);
     for (let i = 1; i <= 4; i++) fixedLocations.push(`E区-02架-0${i}层`);
+    for (let i = 1; i <= 5; i++) fixedLocations.push(`C区-03架-0${i}层`);
 
     function esc(str) {
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
